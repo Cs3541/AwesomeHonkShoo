@@ -68,4 +68,18 @@ class AuthModel{
   return AccountInfo.fromMap(doc.data()!);
 }
 
+  Future<String?> updateAccountInfo(AccountInfo info) async {
+  try {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return 'No user logged in.';
+
+    await _firestore.collection('users').doc(uid).set(
+          info.toMap(),
+          SetOptions(merge: true),
+        );
+    return null;
+  } catch (e) {
+    return '$e';
+  }
+}
 }

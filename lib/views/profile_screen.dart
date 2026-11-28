@@ -226,7 +226,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         subtitle: info?.name.isNotEmpty == true
                             ? info!.name
                             : 'Not set',
-                        onTap: () => _showEditDialog(info),
                       ),
                       _buildInfoCard(
                         icon: Icons.email,
@@ -239,7 +238,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         subtitle: info != null
                             ? '${info.birthday.month}/${info.birthday.day}/${info.birthday.year}'
                             : 'Not set',
-                        onTap: () => _showEditDialog(info),
                       ),
                       _buildInfoCard(
                         icon: Icons.bedtime_outlined,
@@ -247,7 +245,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         subtitle: info != null
                             ? info.sleepStart.format(context)
                             : 'Not set',
-                        onTap: () => _showEditDialog(info),
                       ),
                       _buildInfoCard(
                         icon: Icons.wb_sunny_outlined,
@@ -255,7 +252,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         subtitle: info != null
                             ? info.sleepEnd.format(context)
                             : 'Not set',
-                        onTap: () => _showEditDialog(info),
                       ),
                       const SizedBox(height: 28),
                       ElevatedButton.icon(

@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import './account_info.dart';
-import '../local_notifications.dart';
+import '../notifications/local_notifications.dart';
 
 // password is hello!
 
@@ -14,7 +14,7 @@ class AuthModel{
       await _auth
       .signInWithEmailAndPassword(email: email, password: password)
       .then((_) {
-        showNotification(id: 1, title: "success!", body: "successfully authenticated.");
+        showNotification(id: 1, kind:NotificationKind.auth, title: "success!", body: "successfully authenticated.");
         });
       return null;
     } catch (e) {
@@ -35,8 +35,9 @@ class AuthModel{
         'email': email,
         ...info.toMap(),
         'createdAt': FieldValue.serverTimestamp(),
+      }).then((_) {
+      showNotification(id: 2, kind:NotificationKind.auth, title: "account creation", body: "successfully created user account!");
       });
-
       return null;
     } catch (e) {
       return e.toString();

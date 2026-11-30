@@ -4,7 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'views/login_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
-import './local_notifications.dart';
+import 'notifications/local_notifications.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

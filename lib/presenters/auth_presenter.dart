@@ -24,4 +24,5 @@ class AuthPresenter {
 
   Future<AccountInfo?> getAccountInfo() => _model.getAccountInfo();
 
+  Future<String?> updateAccountInfo(AccountInfo info) => _model.updateAccountInfo(info);
 }

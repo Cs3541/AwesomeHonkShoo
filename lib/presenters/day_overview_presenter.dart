@@ -118,5 +118,23 @@ class DayOverviewPresenter {
     return null;
   }
 
-  static void saveData() {}
+  static Future<void> saveData({
+    required DateTime start,
+    required DateTime end,
+    String? notes,
+  }) async {
+    final userId = _auth.currentUser?.uid;
+    if (userId == null) throw Exception('No user logged in');
+
+    await _firestore
+        .collection('users')
+        .doc(userId)
+        .collection('sleepLogs')
+        .add({
+          'start': Timestamp.fromDate(start),
+          'end': Timestamp.fromDate(end),
+          'notes': notes ?? '',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+  }
 }

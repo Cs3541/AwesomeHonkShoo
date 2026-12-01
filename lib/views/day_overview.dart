@@ -106,7 +106,11 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   // sends data to the database
   void saveData() {
-    DayOverviewPresenter.saveData();
+    if (_dayOfSleep == null) return;
+    DayOverviewPresenter.saveData(
+      start: _dayOfSleep!.start,
+      end: _dayOfSleep!.end,
+    ); //_noteController.text,);
   }
 
   // if isBedtime is true, it'll set the bedtime instead of waketime.

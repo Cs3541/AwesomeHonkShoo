@@ -136,7 +136,6 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
 
-    controller.dispose();
 
     if (note == null || note.isEmpty) return;
 

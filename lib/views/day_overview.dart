@@ -22,7 +22,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   DayOfSleep? _dayOfSleep;
 
-  final TextEditingController _notesController = TextEditingController();
+
 
   // pie chart data itself
   final List<Map<String, dynamic>> pieChartData = [
@@ -78,7 +78,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
   Future<void> _loadData(DateTime day) async {
     try {
       _dayOfSleep = await DayOverviewPresenter.fetchSleepDay(day);
-      _notesController.text = _dayOfSleep?.notes ?? '';
+      notesController.text = _dayOfSleep?.notes ?? '';
       _dataError = null;
     } catch (_) {
       _dayOfSleep = null;
@@ -210,13 +210,6 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     notesController.dispose();
     super.dispose();
   }
-  /*
-  @override
-  void dispose() {
-    _notesController.dispose();
-    super.dispose();
-  }
-  */
 
   @override
   Widget build(BuildContext context) {

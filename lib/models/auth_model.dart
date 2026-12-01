@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import './account_info.dart';
+import '../notifications/local_notifications.dart';
 
 // password is hello!
 
@@ -10,10 +11,11 @@ class AuthModel{
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   Future<String?> login(String email, String password) async {
     try {
-      await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      await _auth
+      .signInWithEmailAndPassword(email: email, password: password)
+      .then((_) {
+        showNotification(id: 1, kind:NotificationKind.auth, title: "success!", body: "successfully authenticated.");
+        });
       return null;
     } catch (e) {
       return e.toString();
@@ -33,8 +35,9 @@ class AuthModel{
         'email': email,
         ...info.toMap(),
         'createdAt': FieldValue.serverTimestamp(),
+      }).then((_) {
+      showNotification(id: 2, kind:NotificationKind.auth, title: "account creation", body: "successfully created user account!");
       });
-
       return null;
     } catch (e) {
       return e.toString();

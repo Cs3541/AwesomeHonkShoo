@@ -117,4 +117,6 @@ class DayOverviewPresenter {
     if (value is num) return value.toInt();
     return null;
   }
+
+  static void saveData() {}
 }

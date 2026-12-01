@@ -93,6 +93,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     sleepTime = _dayOfSleep?.getMinutesOfSleep() ?? 0;
     screenTime = _dayOfSleep?.getMinutesOfScreenTime() ?? 0;
     otherTime = _dayOfSleep?.getMinutesOfWakeTime() ?? DayOfSleep.minutesInADay;
+    saveData();
     readyPieChartData();
   }
 
@@ -101,6 +102,11 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     pieChartData.elementAt(0)["value"] = screenTime;
     pieChartData.elementAt(1)["value"] = sleepTime;
     pieChartData.elementAt(2)["value"] = otherTime;
+  }
+
+  // sends data to the database
+  void saveData() {
+    DayOverviewPresenter.saveData();
   }
 
   // if isBedtime is true, it'll set the bedtime instead of waketime.

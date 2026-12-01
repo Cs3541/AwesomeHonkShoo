@@ -10,10 +10,14 @@ import 'monthly_sleep_dialog.dart';
 
 // Displays only the calendar; daily details and journal entry belong elsewhere.
 class CalendarScreen extends StatefulWidget {
-  const CalendarScreen({super.key, this.model});
+  const CalendarScreen({super.key, this.model, this.onDateSelected});
 
   // Allow isolated calendar data sources in widget tests.
   final CalendarModel? model;
+
+  // Let a caller use date selection as a result when the calendar is opened as
+  // a temporary route from Day Overview.
+  final ValueChanged<DateTime>? onDateSelected;
 
   // Create the state that owns this screen's presenter.
   @override
@@ -60,6 +64,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                'Please Select the date',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
             // Show draft journal and rating controls above the calendar.
             CalendarSearchControls(presenter: _presenter),
             const SizedBox(height: 4),
@@ -94,7 +106,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
             ),
             // Render dates from presenter state so month browsing cannot select a day.
-            CalendarMonthGrid(presenter: _presenter),
+            CalendarMonthGrid(
+              presenter: _presenter,
+              onDateSelected: widget.onDateSelected,
+            ),
             // Temporary access to monthly trends without expanding the calendar.
             TextButton.icon(
               onPressed: _showMonthlyAverage,

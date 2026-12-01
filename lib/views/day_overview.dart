@@ -1,7 +1,7 @@
-import 'dart:io';
-
+import 'package:awesome_honk_shoo_app/models/calendar_model.dart';
 import 'package:awesome_honk_shoo_app/models/day_overview_model.dart';
 import 'package:awesome_honk_shoo_app/presenters/day_overview_presenter.dart';
+import 'package:awesome_honk_shoo_app/views/calendar_screen.dart';
 import 'package:awesome_honk_shoo_app/views/star_widget.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -17,10 +17,10 @@ class DayOverviewScreen extends StatefulWidget {
 
 class _DayOverviewScreenState extends State<DayOverviewScreen> {
   bool _isLoading = true;
+  DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
+  String? _dataError;
 
   DayOfSleep? _dayOfSleep;
-  // properties for the chart so we can modify it easier
-  final double chartRadius = 150;
 
   // pie chart data itself
   final List<Map<String, dynamic>> pieChartData = [
@@ -33,29 +33,54 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
   int pieChartTouchedIndex = -1;
 
   // should be fetched from database; in minutes
-  int screenTime = 15;
+  int screenTime = 0;
   // should be fetched from database; in minutes
-  int sleepTime = 8;
+  int sleepTime = 0;
   // starts at 24 hours, reduced by screenTime and sleepTime in the actual chart build. In minutes.
-  int otherTime = 24;
+  int otherTime = DayOfSleep.minutesInADay;
 
   @override
   void initState() {
     super.initState();
-    _loadData();
+    _loadData(_selectedDate);
   }
 
   void changeStarRating(int stars) {
-    _dayOfSleep!.stars = stars;
+    _dayOfSleep?.stars = stars;
   }
 
-  // Gather ye data!
-  Future<void> _loadData() async {
+  // Open the calendar as a temporary page and use its selection as this day's date.
+  Future<void> _openCalendar() async {
+    final selectedDate = await Navigator.of(context).push<DateTime>(
+      MaterialPageRoute(
+        builder: (routeContext) => CalendarScreen(
+          model: CalendarModel(initialDate: _selectedDate),
+          onDateSelected: (date) => Navigator.of(routeContext).pop(date),
+        ),
+      ),
+    );
+
+    if (selectedDate != null && mounted) {
+      final day = DateUtils.dateOnly(selectedDate);
+      setState(() {
+        _selectedDate = day;
+        _isLoading = true;
+        pieChartTouchedIndex = -1;
+      });
+      await _loadData(day);
+    }
+  }
+
+  // Fetch the selected day's sleep data before updating the pie chart.
+  Future<void> _loadData(DateTime day) async {
     try {
-      _dayOfSleep = await DayOverviewPresenter.fetchSleepDay();
-    } catch (e) {
-      print("Error" + e.toString());
+      _dayOfSleep = await DayOverviewPresenter.fetchSleepDay(day);
+      _dataError = null;
+    } catch (_) {
+      _dayOfSleep = null;
+      _dataError = 'Could not load sleep data for this date.';
     } finally {
+      if (!mounted) return;
       setState(() {
         reloadDayOfSleepData();
         _isLoading = false;
@@ -65,9 +90,9 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   // run whenever properties in the DayOfSleep change, or the day itself changes.
   void reloadDayOfSleepData() {
-    sleepTime = _dayOfSleep?.getMinutesOfSleep() ?? 1;
-    screenTime = _dayOfSleep?.getMinutesOfScreenTime() ?? 1;
-    otherTime = _dayOfSleep?.getMinutesOfWakeTime() ?? 1;
+    sleepTime = _dayOfSleep?.getMinutesOfSleep() ?? 0;
+    screenTime = _dayOfSleep?.getMinutesOfScreenTime() ?? 0;
+    otherTime = _dayOfSleep?.getMinutesOfWakeTime() ?? DayOfSleep.minutesInADay;
     readyPieChartData();
   }
 
@@ -126,143 +151,164 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // used for percentage-based screen sizing
-    double screenWidth = MediaQuery.of(context).size.width;
-    double screenHeight = MediaQuery.of(context).size.height;
+    // Scale the pie to the phone width so it uses the open space without
+    // crowding the controls on smaller devices.
+    final chartRadius = (MediaQuery.sizeOf(context).width * 0.36)
+        .clamp(80.0, 150.0)
+        .toDouble();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Day Overview')),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Open calendar',
+          onPressed: _openCalendar,
+          icon: const Icon(Icons.calendar_month),
+        ),
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              MaterialLocalizations.of(context).formatMediumDate(_selectedDate),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text('Day Overview', style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                children: [
-                  Text(
-                    pieChartTouchedIndex != -1
-                        ? '${pieChartData[pieChartTouchedIndex]['label']} for ${(pieChartData[pieChartTouchedIndex]['value'] / 60.0).toStringAsFixed(2)} hours'
-                        : '',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      //fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Expanded(
-                    child: PieChart(
-                      PieChartData(
-                        pieTouchData: PieTouchData(
-                          enabled: true,
-                          touchCallback:
-                              (
-                                FlTouchEvent event,
-                                PieTouchResponse? pieTouchResponse,
-                              ) {
-                                setState(() {
-                                  if (!event.isInterestedForInteractions ||
-                                      pieTouchResponse == null ||
-                                      pieTouchResponse.touchedSection == null) {
-                                    pieChartTouchedIndex = -1;
-                                    return;
-                                  }
-                                  pieChartTouchedIndex = pieTouchResponse
-                                      .touchedSection!
-                                      .touchedSectionIndex;
-                                });
-                              },
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: 24,
+                      child: Center(
+                        child: Text(
+                          _dataError ??
+                              (pieChartTouchedIndex != -1
+                                  ? '${pieChartData[pieChartTouchedIndex]['label']} for ${(pieChartData[pieChartTouchedIndex]['value'] / 60.0).toStringAsFixed(2)} hours'
+                                  : ''),
+                          style: Theme.of(context).textTheme.bodyMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        sectionsSpace: 4,
-                        centerSpaceRadius: 0,
-                        sections: [
-                          PieChartSectionData(
-                            // Screen time
-                            value: pieChartData[0]["value"].toDouble(),
-                            title: '',
-                            badgeWidget: Icon(
-                              color: Colors.white,
-                              Icons.phone_android,
-                              size: 48,
-                            ),
-                            color: Colors.blue,
-                            radius: chartRadius,
-                          ),
-                          PieChartSectionData(
-                            // Sleep
-                            value: pieChartData[1]["value"].toDouble(),
-                            title: '',
-                            badgeWidget: Icon(
-                              color: Colors.white,
-                              Icons.nightlight_round_outlined,
-                              size: 48,
-                            ),
-                            color: Colors.purple,
-                            radius: chartRadius,
-                          ),
-                          PieChartSectionData(
-                            // "Other"
-                            value: pieChartData[2]["value"].toDouble(),
-                            title: '',
-                            badgeWidget: Icon(
-                              color: Colors.white,
-                              Icons.sunny,
-                              size: 48,
-                            ),
-                            color: Colors.orange,
-                            radius: chartRadius,
-                          ),
-                        ],
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      vertical: 4,
-                      horizontal: screenWidth * 0.15,
+                    Expanded(
+                      flex: 5,
+                      child: PieChart(
+                        PieChartData(
+                          pieTouchData: PieTouchData(
+                            enabled: true,
+                            touchCallback:
+                                (
+                                  FlTouchEvent event,
+                                  PieTouchResponse? pieTouchResponse,
+                                ) {
+                                  setState(() {
+                                    if (!event.isInterestedForInteractions ||
+                                        pieTouchResponse == null ||
+                                        pieTouchResponse.touchedSection ==
+                                            null) {
+                                      pieChartTouchedIndex = -1;
+                                      return;
+                                    }
+                                    pieChartTouchedIndex = pieTouchResponse
+                                        .touchedSection!
+                                        .touchedSectionIndex;
+                                  });
+                                },
+                          ),
+                          sectionsSpace: 4,
+                          centerSpaceRadius: 0,
+                          sections: [
+                            PieChartSectionData(
+                              // Screen time
+                              value: pieChartData[0]["value"].toDouble(),
+                              title: '',
+                              badgeWidget: Icon(
+                                color: Colors.white,
+                                Icons.phone_android,
+                                size: 36,
+                              ),
+                              color: Colors.blue,
+                              radius: chartRadius,
+                            ),
+                            PieChartSectionData(
+                              // Sleep
+                              value: pieChartData[1]["value"].toDouble(),
+                              title: '',
+                              badgeWidget: Icon(
+                                color: Colors.white,
+                                Icons.nightlight_round_outlined,
+                                size: 36,
+                              ),
+                              color: Colors.purple,
+                              radius: chartRadius,
+                            ),
+                            PieChartSectionData(
+                              // "Other"
+                              value: pieChartData[2]["value"].toDouble(),
+                              title: '',
+                              badgeWidget: Icon(
+                                color: Colors.white,
+                                Icons.sunny,
+                                size: 36,
+                              ),
+                              color: Colors.orange,
+                              radius: chartRadius,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        modifyDateTime(true);
-                      },
-                      icon: const Icon(Icons.edit_calendar),
-                      label: Text('Bedtime'),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => modifyDateTime(true),
+                            icon: const Icon(Icons.edit_calendar),
+                            label: const Text('Bedtime'),
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => modifyDateTime(false),
+                            icon: const Icon(Icons.edit_calendar),
+                            label: const Text('Wake time'),
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      vertical: 4,
-                      horizontal: screenWidth * 0.15,
+                    const SizedBox(height: 2),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Screen Time',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
                     ),
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        modifyDateTime(false);
-                      },
-                      icon: const Icon(Icons.edit_calendar),
-                      label: Text('Wakeup Time'),
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      vertical: 4,
-                      horizontal: screenWidth * 0.15,
-                    ),
-                    child: Text("Screen Time"),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      vertical: 4,
-                      horizontal: screenWidth * 0.15,
-                    ),
-                    child: SizedBox(
-                      height: 120,
+                    SizedBox(
+                      width: double.infinity,
+                      height: 88,
                       child: CupertinoTimerPicker(
-                        mode: CupertinoTimerPickerMode
-                            .hm, // Hours and minutes only
+                        mode: CupertinoTimerPickerMode.hm,
                         initialTimerDuration: Duration(
-                          days: 0,
                           hours: (screenTime / 60).toInt(),
                           minutes: screenTime % 60,
-                          seconds: 0,
                         ),
-                        onTimerDurationChanged: (Duration newDuration) {
+                        onTimerDurationChanged: (newDuration) {
                           setState(() {
                             _dayOfSleep?.screenTime = newDuration.inMinutes;
                             reloadDayOfSleepData();
@@ -270,60 +316,33 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                         },
                       ),
                     ),
-                    //child: ElevatedButton.icon(
-                    //onPressed: () {
-                    //debugPrint('Add button pressed');
-                    //},
-                    //icon: const Icon(Icons.edit),
-                    //label: Text(
-                    //'Screentime: ' +
-                    // (screenTime / 60.0).toStringAsFixed(2) +
-                    //' hours',
-                    //),
-                    //),
-                  ),
-
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      vertical: 4,
-                      horizontal: screenWidth * 0.15,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 256),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            StarRatingWidget(
-                              onRatingChanged: (newRating) {
-                                changeStarRating(newRating);
-                              },
-                            ),
-                          ],
+                    SizedBox(
+                      height: 48,
+                      child: Center(
+                        child: StarRatingWidget(
+                          initialRating: _dayOfSleep?.stars ?? 3,
+                          onRatingChanged: changeStarRating,
                         ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      vertical: 0,
-                      horizontal: screenWidth * 0.15,
-                    ),
-                    child: SizedBox(
-                      height: 120,
+                    SizedBox(
+                      height: 72,
                       child: TextField(
-                        maxLines: null,
-                        expands: true,
+                        maxLines: 2,
                         keyboardType: TextInputType.multiline,
-                        decoration: InputDecoration(
-                          hintText: "Notes...",
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          hintText: 'Notes...',
                           border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
     );

@@ -1,13 +1,7 @@
-import "package:firebase_auth/firebase_auth.dart";
-import "package:cloud_firestore/cloud_firestore.dart";
-
 import "dart:math";
 
 // A class that saves everything that would be loaded on a day_overview.
 class DayOfSleep {
-  static final _firestore = FirebaseFirestore.instance;
-  static final _auth = FirebaseAuth.instance;
-
   // used to calculate screen time (sorry)
   static const int minutesInADay = 1440;
 
@@ -17,8 +11,11 @@ class DayOfSleep {
   DateTime start;
   // Time you woke up.
   DateTime end;
-  // Seconds you were on your phone.
+  // Minutes you were on your phone.
   int screenTime;
+  // Current sleepLogs can contain multiple sessions for one wake-up date.
+  // When supplied, use their summed duration instead of start/end span.
+  int? sleepDurationMinutes;
   // Rating out of 5.
   int stars;
   // The day that the sleep is "recorded" for.
@@ -35,6 +32,7 @@ class DayOfSleep {
     required this.tiedDate,
     this.stars = 3,
     this.screenTime = 0,
+    this.sleepDurationMinutes,
     this.notes = '',
   });
 
@@ -42,10 +40,12 @@ class DayOfSleep {
   // these setters are all accessible by user actions on the day overview screen
   void setStart(DateTime start) {
     this.start = start;
+    sleepDurationMinutes = null;
   }
 
   void setEnd(DateTime end) {
     this.end = end;
+    sleepDurationMinutes = null;
   }
 
   void setScreenTime(int screenTime) {
@@ -58,7 +58,7 @@ class DayOfSleep {
 
   // used to compare to other values of a pie chart easily, since floats of time elapsed don't exist I guess
   int getMinutesOfSleep() {
-    return getDurationOfSleep().inMinutes;
+    return sleepDurationMinutes ?? getDurationOfSleep().inMinutes;
   }
 
   int getMinutesOfScreenTime() {

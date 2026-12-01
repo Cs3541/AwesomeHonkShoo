@@ -22,6 +22,9 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   DayOfSleep? _dayOfSleep;
 
+  final TextEditingController _notesController =
+    TextEditingController();
+
   // pie chart data itself
   final List<Map<String, dynamic>> pieChartData = [
     {'label': 'On screens', 'value': 10},
@@ -76,6 +79,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
   Future<void> _loadData(DateTime day) async {
     try {
       _dayOfSleep = await DayOverviewPresenter.fetchSleepDay(day);
+      _notesController.text = _dayOfSleep?.notes ?? '';
       _dataError = null;
     } catch (_) {
       _dayOfSleep = null;
@@ -86,6 +90,36 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
         reloadDayOfSleepData();
         _isLoading = false;
       });
+    }
+  }
+
+  // Save edited journal notes.
+  Future<void> _saveNotes() async {
+    try {
+      await DayOverviewPresenter.saveNotes(
+        _selectedDate,
+        _notesController.text,
+      );
+
+      if (!mounted) return;
+
+      if (_dayOfSleep != null) {
+        _dayOfSleep!.notes = _notesController.text.trim();
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Journal notes saved'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not save notes: $e'),
+        ),
+      );
     }
   }
 
@@ -174,6 +208,14 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
   @override
   void dispose() {
     notesController.dispose();
+    super.dispose();
+  }
+
+
+
+@override
+  void dispose() {
+    _notesController.dispose();
     super.dispose();
   }
 
@@ -361,6 +403,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                         onChanged: (value) {
                           saveNotes(value);
                         },
+                        controller: _notesController,
                         maxLines: 2,
                         keyboardType: TextInputType.multiline,
                         decoration: const InputDecoration(
@@ -372,6 +415,17 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                             vertical: 8,
                           ),
                         ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _saveNotes,
+                        icon: const Icon(Icons.save),
+                        label: const Text('Save Notes'),
                       ),
                     ),
                   ],

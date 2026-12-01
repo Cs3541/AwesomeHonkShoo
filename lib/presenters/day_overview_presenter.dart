@@ -160,5 +160,50 @@ class DayOverviewPresenter {
           'stars': stars,
           'screenTime': screenTime,
         });
+  static Future<void> saveNotes(
+    DateTime selectedDate,
+    String notes,
+  ) async {
+    final userId = _auth.currentUser?.uid;
+
+    if (userId == null) {
+      throw Exception('User not authenticated');
+    }
+
+    final day = DateTime(
+      selectedDate.year,
+      selectedDate.month,
+      selectedDate.day,
+    );
+
+    final snapshot = await _firestore
+        .collection('users')
+        .doc(userId)
+        .collection('sleepLogs')
+        .where(
+          'end',
+          isGreaterThanOrEqualTo: Timestamp.fromDate(day),
+        )
+        .where(
+          'end',
+          isLessThan: Timestamp.fromDate(
+            DateTime(
+              day.year,
+              day.month,
+              day.day + 1,
+            ),
+          ),
+        )
+        .orderBy('end', descending: true)
+        .limit(1)
+        .get();
+
+    if (snapshot.docs.isEmpty) {
+      throw Exception('No sleep session found for this day');
+    }
+
+    await snapshot.docs.first.reference.update({
+      'notes': notes.trim(),
+    });
   }
 }

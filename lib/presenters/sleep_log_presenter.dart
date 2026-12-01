@@ -49,7 +49,8 @@ class SleepLogPresenter {
 
   Future<void> endSleep() async {
     if (_activeSleepRef == null || _sleepStart == null) {
-      throw Exception('No active sleep session');
+      return;
+      //throw Exception('No active sleep session');
     }
 
     final end = DateTime.now();

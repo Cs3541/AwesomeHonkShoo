@@ -13,8 +13,7 @@ class SleepLogPresenter {
     final user = _auth.currentUser;
 
     if (user == null) {
-      return;
-      //throw Exception('User not authenticated');
+      throw Exception('User not authenticated');
     }
 
     _sleepStart = DateTime.now();
@@ -41,8 +40,7 @@ class SleepLogPresenter {
 
   Future<void> saveJournalNote(String note) async {
     if (_activeSleepRef == null) {
-      return;
-      //throw Exception('No active sleep session');
+      throw Exception('No active sleep session');
     }
 
     await _activeSleepRef!.update({'notes': note});
@@ -50,8 +48,7 @@ class SleepLogPresenter {
 
   Future<void> endSleep() async {
     if (_activeSleepRef == null || _sleepStart == null) {
-      return;
-      //throw Exception('No active sleep session');
+      throw Exception('No active sleep session');
     }
 
     final end = DateTime.now();

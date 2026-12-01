@@ -40,7 +40,8 @@ class SleepLogPresenter {
 
   Future<void> saveJournalNote(String note) async {
     if (_activeSleepRef == null) {
-      throw Exception('No active sleep session');
+      return;
+      //throw Exception('No active sleep session');
     }
 
     await _activeSleepRef!.update({'notes': note});

@@ -34,7 +34,7 @@ class DayOverviewPresenter {
       final end = legacyEnd ?? start;
 
       return DayOfSleep(
-        id: (legacy['id'] as String?) ?? 'day-${day.toIso8601String()}',
+        id: (legacy['id'] as String?) ?? day.toIso8601String().substring(0, 10),
         start: start,
         end: end,
         tiedDate: day,
@@ -70,6 +70,7 @@ class DayOverviewPresenter {
       final data = doc.data();
       final start = _dateValue(data['start']);
       final end = _dateValue(data['end']);
+      // very suspicious code
       if (start != null && end != null && end.isAfter(start)) {
         sleepMinutes += end.difference(start).inMinutes;
         if (earliestStart == null || start.isBefore(earliestStart)) {
@@ -85,7 +86,7 @@ class DayOverviewPresenter {
     final end = latestEnd ?? start.add(Duration(minutes: sleepMinutes));
 
     return DayOfSleep(
-      id: 'day-${day.toIso8601String()}',
+      id: day.toIso8601String().substring(0, 10),
       start: start,
       end: end,
       tiedDate: day,
@@ -100,26 +101,22 @@ class DayOverviewPresenter {
     String userId,
     DateTime day,
   ) async {
+    final docId = day.toIso8601String().substring(0, 10);
+
     final snapshot = await _firestore
+        .collection('users')
+        .doc(userId)
         .collection('newSleepLog')
-        .where('userId', isEqualTo: userId)
+        .doc(docId)
         .get();
 
-    for (final doc in snapshot.docs) {
-      final data = doc.data();
-      final tiedDate = _dateValue(data['tiedDate']);
-      if (tiedDate != null &&
-          tiedDate.year == day.year &&
-          tiedDate.month == day.month &&
-          tiedDate.day == day.day) {
-        return {...data, 'id': data['id'] ?? doc.id};
-      }
-    }
-    return null;
+    if (!snapshot.exists) return null;
+
+    return {...snapshot.data()!, 'id': snapshot.id};
   }
 
   static DayOfSleep _emptyDay(DateTime day) => DayOfSleep(
-    id: 'day-${day.toIso8601String()}',
+    id: day.toIso8601String().substring(0, 10),
     start: day,
     end: day,
     tiedDate: day,
@@ -161,7 +158,6 @@ class DayOverviewPresenter {
           'notes': notes ?? '',
           'id': docId,
           'screenTime': screenTime,
-          //'createdAt': FieldValue.serverTimestamp(),
         });
   }
 }

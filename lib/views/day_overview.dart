@@ -47,6 +47,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   void changeStarRating(int stars) {
     _dayOfSleep?.stars = stars;
+    saveData();
   }
 
   // Open the calendar as a temporary page and use its selection as this day's date.
@@ -93,7 +94,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     sleepTime = _dayOfSleep?.getMinutesOfSleep() ?? 0;
     screenTime = _dayOfSleep?.getMinutesOfScreenTime() ?? 0;
     otherTime = _dayOfSleep?.getMinutesOfWakeTime() ?? DayOfSleep.minutesInADay;
-    saveData();
+    //saveData();
     readyPieChartData();
   }
 
@@ -159,6 +160,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
       }
       reloadDayOfSleepData();
     });
+    saveData();
   }
 
   @override

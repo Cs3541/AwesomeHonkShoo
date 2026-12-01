@@ -13,7 +13,8 @@ class SleepLogPresenter {
     final user = _auth.currentUser;
 
     if (user == null) {
-      throw Exception('User not authenticated');
+      return;
+      //throw Exception('User not authenticated');
     }
 
     _sleepStart = DateTime.now();

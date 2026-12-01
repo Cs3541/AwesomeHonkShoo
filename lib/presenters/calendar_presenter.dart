@@ -131,7 +131,7 @@ class CalendarPresenter extends ChangeNotifier {
     _model.displayedMonth = DateTime(day.year, day.month);
     if (monthChanged) loadMonth();
     notifyListeners();
-    switchToDayOverview();
+    //switchToDayOverview(day);
     print("You picked a day. THIS IS IMPORTANT KEVIN BEYER");
   }
 
@@ -154,7 +154,7 @@ class CalendarPresenter extends ChangeNotifier {
   void selectToday() => selectDay(DateTime.now());
 
   // Tells the Navigator to switch screens.
-  void switchToDayOverview() {
-    _model.switchToDayOverview();
-  }
+  //void switchToDayOverview(DateTime day) {
+  //_model.switchToDayOverview(day);
+  //}
 }

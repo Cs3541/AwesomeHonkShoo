@@ -89,9 +89,4 @@ class CalendarModel {
     if (hours <= 9) return SleepDurationBand.sevenToNine;
     return SleepDurationBand.overNine;
   }
-
-  // Tells the other guy to switch to Day Overview.
-  void switchToDayOverview(DateTime day) {
-    calendarScreen?.switchToDayOverview(day);
-  }
 }

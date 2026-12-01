@@ -133,7 +133,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
-  void switchToDayOverview(DateTime day) {
+  void switchToDayOverview() {
+    //DateTime day) {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => DayOverviewScreen()),

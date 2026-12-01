@@ -22,8 +22,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   DayOfSleep? _dayOfSleep;
 
-  final TextEditingController _notesController =
-    TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
 
   // pie chart data itself
   final List<Map<String, dynamic>> pieChartData = [
@@ -94,7 +93,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
   }
 
   // Save edited journal notes.
-  Future<void> _saveNotes() async {
+  /*Future<void> _saveNotes() async {
     try {
       await DayOverviewPresenter.saveNotes(
         _selectedDate,
@@ -122,6 +121,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
       );
     }
   }
+  */
 
   // run whenever properties in the DayOfSleep change, or the day itself changes.
   void reloadDayOfSleepData() {
@@ -210,14 +210,13 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     notesController.dispose();
     super.dispose();
   }
-
-
-
-@override
+  /*
+  @override
   void dispose() {
     _notesController.dispose();
     super.dispose();
   }
+  */
 
   @override
   Widget build(BuildContext context) {
@@ -403,7 +402,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                         onChanged: (value) {
                           saveNotes(value);
                         },
-                        controller: _notesController,
+                        //controller: _notesController,
                         maxLines: 2,
                         keyboardType: TextInputType.multiline,
                         decoration: const InputDecoration(
@@ -417,17 +416,18 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                         ),
                       ),
                     ),
-
+                    /*
                     const SizedBox(height: 4),
 
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: _saveNotes,
+                        onPressed: saveNotes(value),//_saveNotes,
                         icon: const Icon(Icons.save),
                         label: const Text('Save Notes'),
                       ),
                     ),
+                    */
                   ],
                 ),
               ),

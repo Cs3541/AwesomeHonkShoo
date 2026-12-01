@@ -22,8 +22,9 @@ class SleepLogPresenter {
     _activeSleepRef = await _db
         .collection('users')
         .doc(user.uid)
-        .collection('sleepLogs')
+        .collection('newSleepLog')
         .add({
+          'id': ,
           'start': Timestamp.fromDate(_sleepStart!),
           'notes': '',
           'active': true,
@@ -35,23 +36,20 @@ class SleepLogPresenter {
       throw Exception('No active sleep session');
     }
 
-    await _activeSleepRef!.update({
-      'notes': note,
-    });
+    await _activeSleepRef!.update({'notes': note});
   }
 
   Future<void> endSleep() async {
-
-    if (_activeSleepRef == null||_sleepStart == null) {
+    if (_activeSleepRef == null || _sleepStart == null) {
       throw Exception('No active sleep session');
     }
 
     final end = DateTime.now();
 
     await _activeSleepRef!.update({
-          'active': false,
-          'end': Timestamp.fromDate(end),
-        });
+      'active': false,
+      'end': Timestamp.fromDate(end),
+    });
 
     _sleepStart = null;
     _activeSleepRef = null;

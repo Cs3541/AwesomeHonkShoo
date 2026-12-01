@@ -160,7 +160,7 @@ class DayOverviewPresenter {
           'stars': stars,
           'screenTime': screenTime,
         });
-  static Future<void> saveNotes(
+    /*static Future<void> saveNotes(
     DateTime selectedDate,
     String notes,
   ) async {
@@ -205,5 +205,6 @@ class DayOverviewPresenter {
     await snapshot.docs.first.reference.update({
       'notes': notes.trim(),
     });
+    */
   }
 }

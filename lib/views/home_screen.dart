@@ -1,6 +1,7 @@
 import 'package:awesome_honk_shoo_app/views/profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:awesome_honk_shoo_app/views/caffeine_log_screen.dart';
+
 import '../presenters/sleep_log_presenter.dart';
 import '../presenters/nap_log_presenter.dart';
 
@@ -9,7 +10,8 @@ class HomeScreen extends StatefulWidget {
   final ValueChanged<bool> onSleepStatusChanged;
   final bool isNapping;
   final ValueChanged<bool> onNapStatusChanged;
-  const HomeScreen({super.key,
+  const HomeScreen({
+    super.key,
     required this.isSleeping,
     required this.onSleepStatusChanged,
     required this.isNapping,
@@ -21,10 +23,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final SleepLogPresenter _sleepPresenter =
-      SleepLogPresenter();
-  final NapLogPresenter _napPresenter =
-    NapLogPresenter();
+  final SleepLogPresenter _sleepPresenter = SleepLogPresenter();
+  final NapLogPresenter _napPresenter = NapLogPresenter();
 
   Future<void> _toggleSleepStatus() async {
     if (!widget.isSleeping) {
@@ -38,9 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not start sleep session: $e'),
-          ),
+          SnackBar(content: Text('Could not start sleep session: $e')),
         );
       }
     } else {
@@ -52,51 +50,42 @@ class _HomeScreenState extends State<HomeScreen> {
 
         widget.onSleepStatusChanged(false);
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Sleep session saved'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Sleep session saved')));
       } catch (e) {
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not save sleep session: $e'),
-          ),
+          SnackBar(content: Text('Could not save sleep session: $e')),
         );
       }
     }
   }
-    Future<void> _toggleNapStatus() async {
-      if (!widget.isNapping) {
-        _napPresenter.startNap();
 
-        widget.onNapStatusChanged(true);
-      } else {
-        try {
-          await _napPresenter.endNap();
+  Future<void> _toggleNapStatus() async {
+    if (!widget.isNapping) {
+      _napPresenter.startNap();
 
-          if (!mounted) return;
+      widget.onNapStatusChanged(true);
+    } else {
+      try {
+        await _napPresenter.endNap();
 
-          widget.onNapStatusChanged(false);
+        if (!mounted) return;
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Nap session saved'),
-            ),
-          );
-        } catch (e) {
-          if (!mounted) return;
+        widget.onNapStatusChanged(false);
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Could not save nap session: $e'),
-            ),
-          );
-        }
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Nap session saved')));
+      } catch (e) {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save nap session: $e')),
+        );
       }
     }
+  }
 
   Future<void> _addJournalNote() async {
     final controller = TextEditingController();
@@ -124,10 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             ElevatedButton(
               onPressed: () {
-                Navigator.pop(
-                  dialogContext,
-                  controller.text.trim(),
-                );
+                Navigator.pop(dialogContext, controller.text.trim());
               },
               child: const Text('Save'),
             ),
@@ -136,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
 
-    controller.dispose();
+    //controller.dispose();
 
     if (note == null || note.isEmpty) return;
 
@@ -145,33 +131,29 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Journal note saved'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Journal note saved')));
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not save journal note: $e'),
-        ),
+        SnackBar(content: Text('Could not save journal note: $e')),
       );
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: widget.isSleeping||widget.isNapping ? const Color(0xFF151326) : Colors.white,
+      backgroundColor: widget.isSleeping || widget.isNapping
+          ? const Color(0xFF151326)
+          : Colors.white,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(56.0),
         child: AppBar(
-          backgroundColor:
-            widget.isSleeping || widget.isNapping
-                  ? const Color.fromARGB(255, 34, 32, 57) : Colors.blueAccent,
+          backgroundColor: widget.isSleeping || widget.isNapping
+              ? const Color.fromARGB(255, 34, 32, 57)
+              : Colors.blueAccent,
           automaticallyImplyLeading: false, // Removes default back button
           title: Row(
             children: [
@@ -189,13 +171,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) => ProfileScreen(),
-                    ),
+                    MaterialPageRoute(builder: (context) => ProfileScreen()),
                   );
                 },
-                icon: const Icon(Icons.account_circle), color: Colors.white,
-              )
+                icon: const Icon(Icons.account_circle),
+                color: Colors.white,
+              ),
             ],
           ),
         ),
@@ -210,7 +191,9 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: widget.isSleeping || widget.isNapping ? Colors.white : Colors.black,
+                color: widget.isSleeping || widget.isNapping
+                    ? Colors.white
+                    : Colors.black,
               ),
             ),
             const SizedBox(height: 20),
@@ -220,16 +203,17 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(
                 fontSize: 32,
                 fontWeight: FontWeight.bold,
-                color: widget.isSleeping || widget.isNapping ? const Color.fromARGB(255, 33, 40, 243) : Colors.orange,
+                color: widget.isSleeping || widget.isNapping
+                    ? const Color.fromARGB(255, 33, 40, 243)
+                    : Colors.orange,
               ),
             ),
             const SizedBox(height: 30),
 
-
-            if (widget.isSleeping)...[
+            if (widget.isSleeping) ...[
               ElevatedButton(
                 onPressed: _toggleSleepStatus,
-                child: Text('Wake up',),
+                child: Text('Wake up'),
               ),
 
               const SizedBox(height: 20),
@@ -239,14 +223,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: const Icon(Icons.edit_note),
                 label: const Text('Add Journal Note'),
               ),
-
-            ] else if (widget.isNapping)...[
-
+            ] else if (widget.isNapping) ...[
               ElevatedButton(
                 onPressed: _toggleNapStatus,
                 child: const Text('End Nap'),
               ),
-
             ] else ...[
               // User is awake and not napping
 

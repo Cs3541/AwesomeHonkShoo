@@ -50,6 +50,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   void changeStarRating(int stars) {
     _dayOfSleep?.stars = stars;
+    saveData();
   }
 
   // Open the calendar as a temporary page and use its selection as this day's date.
@@ -127,6 +128,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     sleepTime = _dayOfSleep?.getMinutesOfSleep() ?? 0;
     screenTime = _dayOfSleep?.getMinutesOfScreenTime() ?? 0;
     otherTime = _dayOfSleep?.getMinutesOfWakeTime() ?? DayOfSleep.minutesInADay;
+    notesController.text = _dayOfSleep?.notes ?? "";
     readyPieChartData();
   }
 
@@ -135,6 +137,18 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     pieChartData.elementAt(0)["value"] = screenTime;
     pieChartData.elementAt(1)["value"] = sleepTime;
     pieChartData.elementAt(2)["value"] = otherTime;
+  }
+
+  // sends data to the database
+  void saveData() {
+    if (_dayOfSleep == null) return;
+    DayOverviewPresenter.saveData(
+      start: _dayOfSleep!.start,
+      end: _dayOfSleep!.end,
+      screenTime: screenTime,
+      stars: _dayOfSleep!.stars,
+      notes: _dayOfSleep!.notes,
+    ); //_noteController.text,);
   }
 
   // if isBedtime is true, it'll set the bedtime instead of waketime.
@@ -181,6 +195,20 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
       }
       reloadDayOfSleepData();
     });
+    saveData();
+  }
+
+  void saveNotes(String value) {
+    _dayOfSleep?.notes = value;
+    saveData();
+  }
+
+  final TextEditingController notesController = TextEditingController(text: "");
+
+  @override
+  void dispose() {
+    notesController.dispose();
+    super.dispose();
   }
 
 
@@ -354,6 +382,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                           setState(() {
                             _dayOfSleep?.screenTime = newDuration.inMinutes;
                             reloadDayOfSleepData();
+                            saveData();
                           });
                         },
                       ),
@@ -370,6 +399,10 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                     SizedBox(
                       height: 72,
                       child: TextField(
+                        controller: notesController,
+                        onChanged: (value) {
+                          saveNotes(value);
+                        },
                         controller: _notesController,
                         maxLines: 2,
                         keyboardType: TextInputType.multiline,

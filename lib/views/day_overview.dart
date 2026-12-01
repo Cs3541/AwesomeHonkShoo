@@ -110,6 +110,8 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     DayOverviewPresenter.saveData(
       start: _dayOfSleep!.start,
       end: _dayOfSleep!.end,
+      screenTime: screenTime,
+      stars: _dayOfSleep!.stars,
     ); //_noteController.text,);
   }
 

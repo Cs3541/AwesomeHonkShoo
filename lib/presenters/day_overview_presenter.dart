@@ -18,6 +18,36 @@ class DayOverviewPresenter {
     final userId = _auth.currentUser?.uid;
     if (userId == null) return _emptyDay(day);
 
+    // 1. PRIORITIZE: Check the top-level newSleepLog collection first
+    Map<String, dynamic>? legacy;
+    try {
+      legacy = await _legacyDayFor(userId, day);
+    } catch (_) {
+      // Handle potential permission or network issues gracefully
+    }
+
+    // If we found a record in newSleepLog, use it as the primary data source
+    if (legacy != null) {
+      final legacyStart = _dateValue(legacy['start']);
+      final legacyEnd = _dateValue(legacy['end']);
+      final start = legacyStart ?? day;
+      final end = legacyEnd ?? start;
+
+      return DayOfSleep(
+        id: (legacy['id'] as String?) ?? 'day-${day.toIso8601String()}',
+        start: start,
+        end: end,
+        tiedDate: day,
+        screenTime: _intValue(legacy['screenTime']) ?? 0,
+        stars: _intValue(legacy['stars']) ?? 3,
+        sleepDurationMinutes: (legacyStart != null && legacyEnd != null)
+            ? legacyEnd.difference(legacyStart).inMinutes
+            : 0,
+        notes: (legacy['notes'] as String?) ?? '',
+      );
+    }
+
+    // 2. FALLBACK: If no newSleepLog entry exists, query the user-scoped sleepLogs subcollection
     final sleepSnapshot = await _firestore
         .collection('users')
         .doc(userId)
@@ -35,6 +65,7 @@ class DayOverviewPresenter {
     DateTime? earliestStart;
     DateTime? latestEnd;
     final sleepNotes = <String>[];
+
     for (final doc in sleepSnapshot.docs) {
       final data = doc.data();
       final start = _dateValue(data['start']);
@@ -50,30 +81,18 @@ class DayOverviewPresenter {
       if (note != null && note.trim().isNotEmpty) sleepNotes.add(note.trim());
     }
 
-    Map<String, dynamic>? legacy;
-    try {
-      legacy = await _legacyDayFor(userId, day);
-    } catch (_) {
-      // Older entries may be unavailable under the current Firestore rules.
-    }
-    final legacyStart = _dateValue(legacy?['start']);
-    final legacyEnd = _dateValue(legacy?['end']);
-    final start = legacyStart ?? earliestStart ?? day;
-    final end =
-        legacyEnd ?? latestEnd ?? start.add(Duration(minutes: sleepMinutes));
-    final hasCurrentLogs = sleepSnapshot.docs.isNotEmpty;
+    final start = earliestStart ?? day;
+    final end = latestEnd ?? start.add(Duration(minutes: sleepMinutes));
 
     return DayOfSleep(
-      id: (legacy?['id'] as String?) ?? 'day-${day.toIso8601String()}',
+      id: 'day-${day.toIso8601String()}',
       start: start,
       end: end,
       tiedDate: day,
-      screenTime: _intValue(legacy?['screenTime']) ?? 0,
-      stars: _intValue(legacy?['stars']) ?? 3,
-      sleepDurationMinutes: hasCurrentLogs
-          ? sleepMinutes
-          : (legacyStart != null && legacyEnd != null ? null : 0),
-      notes: (legacy?['notes'] as String?) ?? sleepNotes.join('\n'),
+      screenTime: 0, // Default since fallback has no screenTime
+      stars: 3, // Default rating
+      sleepDurationMinutes: sleepMinutes,
+      notes: sleepNotes.join('\n'),
     );
   }
 
@@ -121,6 +140,8 @@ class DayOverviewPresenter {
   static Future<void> saveData({
     required DateTime start,
     required DateTime end,
+    required int screenTime,
+    required int stars,
     String? notes,
   }) async {
     final userId = _auth.currentUser?.uid;
@@ -129,12 +150,15 @@ class DayOverviewPresenter {
     await _firestore
         .collection('users')
         .doc(userId)
-        .collection('sleepLogs')
+        .collection('newSleepLog')
         .add({
           'start': Timestamp.fromDate(start),
           'end': Timestamp.fromDate(end),
+          'tiedDate': Timestamp.fromDate(start),
           'notes': notes ?? '',
-          'createdAt': FieldValue.serverTimestamp(),
+          'id': '3',
+          'screenTime': screenTime,
+          //'createdAt': FieldValue.serverTimestamp(),
         });
   }
 }

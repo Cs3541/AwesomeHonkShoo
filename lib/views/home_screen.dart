@@ -226,19 +226,40 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 30),
 
 
-            if (!widget.isSleeping)...[
+            if (widget.isSleeping)...[
               ElevatedButton(
                 onPressed: _toggleSleepStatus,
-                child: Text('Go to Sleep',),
+                child: Text('Wake up',),
+              ),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                onPressed: _addJournalNote,
+                icon: const Icon(Icons.edit_note),
+                label: const Text('Add Journal Note'),
+              ),
+
+            ] else if (widget.isNapping)...[
+
+              ElevatedButton(
+                onPressed: _toggleNapStatus,
+                child: const Text('End Nap'),
+              ),
+
+            ] else ...[
+              // User is awake and not napping
+
+              ElevatedButton(
+                onPressed: _toggleSleepStatus,
+                child: const Text('Go to Sleep'),
               ),
 
               const SizedBox(height: 20),
 
               ElevatedButton(
                 onPressed: _toggleNapStatus,
-                  child: Text(
-                    widget.isNapping ? 'End Nap' : 'Start Nap',
-                ),
+                child: const Text('Start Nap'),
               ),
 
               const SizedBox(height: 20),
@@ -253,14 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
                 icon: const Icon(Icons.local_cafe),
-                label: const Text('Create Log / Caffeine'),
-              ),
-          
-            ] else ...[
-
-              ElevatedButton(
-                onPressed: _toggleSleepStatus,
-                child: const Text('Wake Up'),
+                label: const Text('Create Caffeine Log'),
               ),
 
               const SizedBox(height: 20),
@@ -270,8 +284,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: const Icon(Icons.edit_note),
                 label: const Text('Add Journal Note'),
               ),
-
-              
             ],
           ],
         ),

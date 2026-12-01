@@ -94,7 +94,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     sleepTime = _dayOfSleep?.getMinutesOfSleep() ?? 0;
     screenTime = _dayOfSleep?.getMinutesOfScreenTime() ?? 0;
     otherTime = _dayOfSleep?.getMinutesOfWakeTime() ?? DayOfSleep.minutesInADay;
-    //saveData();
+    notesController.text = _dayOfSleep?.notes ?? "";
     readyPieChartData();
   }
 
@@ -113,6 +113,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
       end: _dayOfSleep!.end,
       screenTime: screenTime,
       stars: _dayOfSleep!.stars,
+      notes: _dayOfSleep!.notes,
     ); //_noteController.text,);
   }
 
@@ -161,6 +162,19 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
       reloadDayOfSleepData();
     });
     saveData();
+  }
+
+  void saveNotes(String value) {
+    _dayOfSleep?.notes = value;
+    saveData();
+  }
+
+  final TextEditingController notesController = TextEditingController(text: "");
+
+  @override
+  void dispose() {
+    notesController.dispose();
+    super.dispose();
   }
 
   @override
@@ -326,6 +340,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                           setState(() {
                             _dayOfSleep?.screenTime = newDuration.inMinutes;
                             reloadDayOfSleepData();
+                            saveData();
                           });
                         },
                       ),
@@ -342,6 +357,10 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                     SizedBox(
                       height: 72,
                       child: TextField(
+                        controller: notesController,
+                        onChanged: (value) {
+                          saveNotes(value);
+                        },
                         maxLines: 2,
                         keyboardType: TextInputType.multiline,
                         decoration: const InputDecoration(

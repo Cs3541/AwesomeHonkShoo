@@ -139,7 +139,7 @@ class DayOverviewPresenter {
     required DateTime end,
     required int screenTime,
     required int stars,
-    String? notes,
+    required String notes,
   }) async {
     final userId = _auth.currentUser?.uid;
     if (userId == null) throw Exception('No user logged in');
@@ -155,8 +155,9 @@ class DayOverviewPresenter {
           'start': Timestamp.fromDate(start),
           'end': Timestamp.fromDate(end),
           'tiedDate': Timestamp.fromDate(start),
-          'notes': notes ?? '',
+          'notes': notes,
           'id': docId,
+          'stars': stars,
           'screenTime': screenTime,
         });
   }

@@ -24,7 +24,7 @@ class SleepLogPresenter {
         .doc(user.uid)
         .collection('newSleepLog')
         .add({
-          'id': ,
+          'id': '2',
           'start': Timestamp.fromDate(_sleepStart!),
           'notes': '',
           'active': true,

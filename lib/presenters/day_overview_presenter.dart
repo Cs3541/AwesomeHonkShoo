@@ -147,16 +147,19 @@ class DayOverviewPresenter {
     final userId = _auth.currentUser?.uid;
     if (userId == null) throw Exception('No user logged in');
 
+    final docId = start.toIso8601String().substring(0, 10);
+
     await _firestore
         .collection('users')
         .doc(userId)
         .collection('newSleepLog')
-        .add({
+        .doc(docId)
+        .set({
           'start': Timestamp.fromDate(start),
           'end': Timestamp.fromDate(end),
           'tiedDate': Timestamp.fromDate(start),
           'notes': notes ?? '',
-          'id': '3',
+          'id': docId,
           'screenTime': screenTime,
           //'createdAt': FieldValue.serverTimestamp(),
         });

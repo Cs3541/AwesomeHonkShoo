@@ -7,6 +7,15 @@ import 'sleep_log.dart';
 // Describes duration bands without attaching Flutter colors to the model.
 enum SleepDurationBand { noData, underSix, sixToSeven, sevenToNine, overNine }
 
+// Keep the sleep-duration thresholds consistent across the calendar and charts.
+SleepDurationBand sleepDurationBandForHours(double? hours) {
+  if (hours == null) return SleepDurationBand.noData;
+  if (hours < 6) return SleepDurationBand.underSix;
+  if (hours < 7) return SleepDurationBand.sixToSeven;
+  if (hours <= 9) return SleepDurationBand.sevenToNine;
+  return SleepDurationBand.overNine;
+}
+
 // Stores the selected date and displayed month without depending on Flutter.
 class CalendarModel {
   // Open the calendar at today's date unless an initial date is supplied.
@@ -78,10 +87,6 @@ class CalendarModel {
   // Classify recorded hours using the same boundaries displayed in the legend.
   SleepDurationBand bandForDay(DateTime day) {
     final hours = dailyHours[DateTime(day.year, day.month, day.day)];
-    if (hours == null) return SleepDurationBand.noData;
-    if (hours < 6) return SleepDurationBand.underSix;
-    if (hours < 7) return SleepDurationBand.sixToSeven;
-    if (hours <= 9) return SleepDurationBand.sevenToNine;
-    return SleepDurationBand.overNine;
+    return sleepDurationBandForHours(hours);
   }
 }

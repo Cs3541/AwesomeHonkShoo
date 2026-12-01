@@ -8,9 +8,14 @@ import 'calendar_styles.dart';
 // This view uses the screen-owned presenter and never disposes it.
 class CalendarMonthGrid extends StatelessWidget {
   // Receive the same presenter as the screen so all controls share state.
-  const CalendarMonthGrid({super.key, required this.presenter});
+  const CalendarMonthGrid({
+    super.key,
+    required this.presenter,
+    this.onDateSelected,
+  });
 
   final CalendarPresenter presenter;
+  final ValueChanged<DateTime>? onDateSelected;
 
   // Build a locale-aware month grid with separate selected-day and today markers.
   @override
@@ -63,7 +68,10 @@ class CalendarMonthGrid extends StatelessWidget {
                   '${labels.formatFullDate(day)}, ${calendarBandLabel(band)}${matched ? ', search or filter match' : ''}${today ? ', today' : ''}',
               excludeSemantics: true,
               child: TextButton(
-                onPressed: () => presenter.selectDay(day),
+                onPressed: () {
+                  presenter.selectDay(day);
+                  onDateSelected?.call(presenter.selectedDate);
+                },
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   foregroundColor: matched

@@ -2,7 +2,6 @@ import 'package:awesome_honk_shoo_app/views/day_overview.dart';
 import 'package:flutter/material.dart';
 
 import 'home_screen.dart';
-import 'calendar_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -37,16 +36,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // widgets for the bottom tab. index matches the items in the below scaffold
+    // Keep only the primary Home and Review destinations in bottom navigation.
+    // The calendar is opened from Day Overview when the user needs another date.
     final List<Widget> _screens = [
-      HomeScreen(isSleeping: _isSleeping, onSleepStatusChanged: _onSleepStatusChanged,
-          isNapping: _isNapping, onNapStatusChanged: _onNapStatusChanged),
-      const CalendarScreen(),
+      HomeScreen(
+        isSleeping: _isSleeping,
+        onSleepStatusChanged: _onSleepStatusChanged,
+        isNapping: _isNapping,
+        onNapStatusChanged: _onNapStatusChanged,
+      ),
       DayOverviewScreen(),
     ];
 
     return Scaffold(
-      // Keep tab state alive so the calendar retains its selected day.
+      // Keep Home and Day Overview state alive while switching tabs.
       body: IndexedStack(index: _selectedIndex, children: _screens),
 
       bottomNavigationBar: BottomNavigationBar(
@@ -54,8 +57,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         onTap: _onItemTapped,
 
         backgroundColor: _isSleeping || _isNapping
-          ? const Color(0xFF151326)
-          : Colors.white,
+            ? const Color(0xFF151326)
+            : Colors.white,
 
         selectedItemColor: _isSleeping || _isNapping
             ? Colors.white
@@ -69,13 +72,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
 
           BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_month),
-            label: 'Calendar',
-          ),
-
-          BottomNavigationBarItem(
             icon: Icon(Icons.nightlight_round_outlined),
-            label: '(test tab) Day Overview',
+            label: 'Review',
           ),
         ],
       ),

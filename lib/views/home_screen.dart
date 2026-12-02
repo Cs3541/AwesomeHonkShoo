@@ -174,6 +174,8 @@ class _HomeScreenState extends State<HomeScreen> {
       AssetSource('audio/$file'),
     );
 
+    if (!mounted) return;
+
     setState(() {
       _currentSound = file;
     });
@@ -181,6 +183,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _pauseSound() async {
     await _audioPlayer.pause();
+  }
+
+  Future<void> _resumeSound() async {
+    await _audioPlayer.resume();
   }
 
   void _showSleepMusic() {
@@ -192,6 +198,13 @@ class _HomeScreenState extends State<HomeScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (_currentSound != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'Playing: ${_currentSound!.replaceAll('.mp3', '')}',
+                  ),
+                ),
               ListTile(
                 leading: const Icon(Icons.water_drop),
                 title: const Text('Rain'),
@@ -215,6 +228,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 title: const Text('Pause'),
                 onTap: _pauseSound,
               ),
+
+              ListTile(
+                leading: const Icon(Icons.play_arrow),
+                title: const Text('Resume'),
+                onTap: _resumeSound,
+            ),
             ],
           ),
         );
@@ -283,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 20),
 
             Text(
-              widget.isSleeping || widget.isNapping ? 'Sleeping' : 'Awake',
+              widget.isSleeping ? 'Sleeping' : widget.isNapping ? 'Napping' : 'Awake',
               style: TextStyle(
                 fontSize: 32,
                 fontWeight: FontWeight.bold,

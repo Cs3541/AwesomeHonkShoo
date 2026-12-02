@@ -6,7 +6,6 @@ import '../models/calendar_model.dart';
 import 'calendar_month_grid.dart';
 import 'calendar_search_controls.dart';
 import 'calendar_legend_dialog.dart';
-import 'monthly_sleep_dialog.dart';
 
 // Displays only the calendar; daily details and journal entry belong elsewhere.
 class CalendarScreen extends StatefulWidget {
@@ -110,12 +109,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
               presenter: _presenter,
               onDateSelected: widget.onDateSelected,
             ),
-            // Temporary access to monthly trends without expanding the calendar.
-            TextButton.icon(
-              onPressed: _showMonthlyAverage,
-              icon: const Icon(Icons.bar_chart),
-              label: const Text('Show monthly average'),
-            ),
             // Distinguish loading and failed requests from an empty sleep history.
             if (_presenter.loading) const LinearProgressIndicator(),
             if (_presenter.error != null) ...[
@@ -128,14 +121,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  // Open the chart popup with the screen-owned presenter for live month updates.
-  void _showMonthlyAverage() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => MonthlySleepDialog(presenter: _presenter),
     );
   }
 

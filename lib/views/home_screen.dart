@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:awesome_honk_shoo_app/views/caffeine_log_screen.dart';
 import '../presenters/sleep_log_presenter.dart';
 import '../presenters/nap_log_presenter.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 class HomeScreen extends StatefulWidget {
   final bool isSleeping;
@@ -26,6 +27,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final NapLogPresenter _napPresenter =
     NapLogPresenter();
 
+  final AudioPlayer _audioPlayer = AudioPlayer();
+    String? _currentSound;
+
   Future<void> _toggleSleepStatus() async {
     if (!widget.isSleeping) {
       try {
@@ -47,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // User is ending the sleep session
       try {
         await _sleepPresenter.endSleep();
+        await _audioPlayer.stop();
 
         if (!mounted) return;
 
@@ -136,8 +141,6 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
 
-    controller.dispose();
-
     if (note == null || note.isEmpty) return;
 
     try {
@@ -159,6 +162,70 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _playSound(String file) async {
+    await _audioPlayer.stop();
+
+    await _audioPlayer.setReleaseMode(ReleaseMode.loop,
+      );
+
+    await _audioPlayer.play(
+      AssetSource('audio/$file'),
+    );
+
+    setState(() {
+      _currentSound = file;
+    });
+  }
+
+  Future<void> _pauseSound() async {
+    await _audioPlayer.pause();
+  }
+
+  void _showSleepMusic() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('Sleep Music'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.water_drop),
+                title: const Text('Rain'),
+                onTap: () => _playSound('rain.mp3'),
+              ),
+
+              ListTile(
+                leading: const Icon(Icons.waves),
+                title: const Text('Ocean'),
+                onTap: () => _playSound('ocean.mp3'),
+              ),
+
+              ListTile(
+                leading: const Icon(Icons.graphic_eq),
+                title: const Text('White Noise'),
+                onTap: () => _playSound('white_noise.mp3'),
+              ),
+
+              ListTile(
+                leading: const Icon(Icons.pause),
+                title: const Text('Pause'),
+                onTap: _pauseSound,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
   }
 
 
@@ -240,6 +307,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 label: const Text('Add Journal Note'),
               ),
 
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                onPressed: _showSleepMusic,
+                icon: const Icon(Icons.music_note),
+                label: const Text('Sleep Music'),
+              ),
+
             ] else if (widget.isNapping)...[
 
               ElevatedButton(
@@ -279,11 +354,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 20),
 
-              ElevatedButton.icon(
+              /*ElevatedButton.icon(
                 onPressed: _addJournalNote,
                 icon: const Icon(Icons.edit_note),
                 label: const Text('Add Journal Note'),
               ),
+              */
             ],
           ],
         ),

@@ -26,27 +26,6 @@ class DayOverviewPresenter {
       // Handle potential permission or network issues gracefully
     }
 
-    // If we found a record in newSleepLog, use it as the primary data source
-    if (legacy != null) {
-      final legacyStart = _dateValue(legacy['start']);
-      final legacyEnd = _dateValue(legacy['end']);
-      final start = legacyStart ?? day;
-      final end = legacyEnd ?? start;
-
-      return DayOfSleep(
-        id: (legacy['id'] as String?) ?? day.toIso8601String().substring(0, 10),
-        start: start,
-        end: end,
-        tiedDate: day,
-        screenTime: _intValue(legacy['screenTime']) ?? 0,
-        stars: _intValue(legacy['stars']) ?? 3,
-        sleepDurationMinutes: (legacyStart != null && legacyEnd != null)
-            ? legacyEnd.difference(legacyStart).inMinutes
-            : 0,
-        notes: (legacy['notes'] as String?) ?? '',
-      );
-    }
-
     // 2. FALLBACK: If no newSleepLog entry exists, query the user-scoped sleepLogs subcollection
     final sleepSnapshot = await _firestore
         .collection('users')
@@ -82,6 +61,31 @@ class DayOverviewPresenter {
       if (note != null && note.trim().isNotEmpty) sleepNotes.add(note.trim());
     }
 
+    
+    // If we found a record in newSleepLog, use it as the primary data source
+    if (legacy != null) {
+      final legacyStart = _dateValue(legacy['start']);
+      final legacyEnd = _dateValue(legacy['end']);
+      final start = legacyStart ?? day;
+      final end = legacyEnd ?? start;
+
+      return DayOfSleep(
+        id: (legacy['id'] as String?) ?? day.toIso8601String().substring(0, 10),
+        start: start,
+        end: end,
+        tiedDate: day,
+        screenTime: _intValue(legacy['screenTime']) ?? 0,
+        stars: _intValue(legacy['stars']) ?? 3,
+        sleepDurationMinutes: (legacyStart != null && legacyEnd != null)
+            ? legacyEnd.difference(legacyStart).inMinutes
+            : 0,
+        notes: (legacy['notes'] as String?)?.trim().isNotEmpty == true
+          ? legacy['notes'] as String
+          : sleepNotes.join('\n'),
+      );
+    }
+
+    
     final start = earliestStart ?? day;
     final end = latestEnd ?? start.add(Duration(minutes: sleepMinutes));
 

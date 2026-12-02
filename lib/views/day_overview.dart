@@ -1,7 +1,10 @@
 import 'package:awesome_honk_shoo_app/models/calendar_model.dart';
 import 'package:awesome_honk_shoo_app/models/day_overview_model.dart';
+import 'package:awesome_honk_shoo_app/presenters/bar_chart_presenter.dart';
+import 'package:awesome_honk_shoo_app/presenters/calendar_presenter.dart';
 import 'package:awesome_honk_shoo_app/presenters/day_overview_presenter.dart';
 import 'package:awesome_honk_shoo_app/views/calendar_screen.dart';
+import 'package:awesome_honk_shoo_app/views/sleep_chart.dart';
 import 'package:awesome_honk_shoo_app/views/star_widget.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -17,12 +20,12 @@ class DayOverviewScreen extends StatefulWidget {
 
 class _DayOverviewScreenState extends State<DayOverviewScreen> {
   bool _isLoading = true;
+  bool _showMonthOverview = false;
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
   String? _dataError;
+  late final CalendarPresenter _monthPresenter;
 
   DayOfSleep? _dayOfSleep;
-
-
 
   // pie chart data itself
   final List<Map<String, dynamic>> pieChartData = [
@@ -44,6 +47,9 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
   @override
   void initState() {
     super.initState();
+    _monthPresenter = CalendarPresenter(
+      model: CalendarModel(initialDate: _selectedDate),
+    )..loadMonth();
     _loadData(_selectedDate);
   }
 
@@ -76,6 +82,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   // Fetch the selected day's sleep data before updating the pie chart.
   Future<void> _loadData(DateTime day) async {
+    _monthPresenter.selectDay(day);
     try {
       _dayOfSleep = await DayOverviewPresenter.fetchSleepDay(day);
       notesController.text = _dayOfSleep?.notes ?? '';
@@ -207,6 +214,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   @override
   void dispose() {
+    _monthPresenter.dispose();
     notesController.dispose();
     super.dispose();
   }
@@ -218,7 +226,6 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     final chartRadius = (MediaQuery.sizeOf(context).width * 0.36)
         .clamp(80.0, 150.0)
         .toDouble();
-
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -231,14 +238,83 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              MaterialLocalizations.of(context).formatMediumDate(_selectedDate),
+              _showMonthOverview
+                  ? MaterialLocalizations.of(context)
+                        .formatMonthYear(_selectedDate)
+                  : MaterialLocalizations.of(context)
+                        .formatMediumDate(_selectedDate),
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            Text('Day Overview', style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              _showMonthOverview ? 'Month Overview' : 'Day Overview',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => setState(() {
+              _showMonthOverview = !_showMonthOverview;
+            }),
+            child: Text(_showMonthOverview ? 'Day Overview' : 'Month Overview'),
+          ),
+        ],
       ),
-      body: _isLoading
+      body: _showMonthOverview
+          ? SafeArea(
+              top: false,
+              child: AnimatedBuilder(
+                animation: _monthPresenter,
+                builder: (context, _) {
+                  final chart = _monthPresenter.monthlyChart;
+                  final chartPresenter = BarChartPresenter(chart);
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _monthPresenter.loading
+                              ? 'Loading this month…'
+                              : chartPresenter.averageHours == null
+                              ? 'No sleep logged this month.'
+                              : 'Average: ${chartPresenter.averageHours!.toStringAsFixed(1)} hours',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _monthPresenter.loading
+                              ? 'Sleep totals are being loaded.'
+                              : chartPresenter.averageHours == null
+                              ? 'An average will appear once sleep is recorded.'
+                              : 'Based on ${chartPresenter.loggedDays} logged days. Days without logs are excluded.',
+                        ),
+                        const SizedBox(height: 24),
+                        if (_monthPresenter.loading)
+                          const LinearProgressIndicator()
+                        else if (_monthPresenter.error != null) ...[
+                          Text(_monthPresenter.error!),
+                          TextButton(
+                            onPressed: _monthPresenter.loadMonth,
+                            child: const Text('Retry'),
+                          ),
+                        ] else ...[
+                          Expanded(
+                            child: SleepChart(
+                              month: chart.month,
+                              daily: chart.daily,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text('Sleep hours by wake-up day.'),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+            )
+          : _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
               top: false,

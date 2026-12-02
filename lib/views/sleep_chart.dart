@@ -3,7 +3,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../models/bar_chart_model.dart';
+import '../models/calendar_model.dart';
 import '../presenters/bar_chart_presenter.dart';
+import 'calendar_styles.dart';
 
 // Renders the reusable sleep chart without adding it to the calendar tab.
 class SleepChart extends StatelessWidget {
@@ -22,13 +24,17 @@ class SleepChart extends StatelessWidget {
     final bars = <BarChartGroupData>[];
     // Build one bar for each calendar day, including days without sleep logs.
     for (int day = 1; day <= presenter.daysInMonth; day++) {
+      final hours = daily[day];
+      final band = sleepDurationBandForHours(hours);
       bars.add(
         BarChartGroupData(
           x: day,
           barRods: [
             BarChartRodData(
-              toY: presenter.hoursForDay(day),
-              color: Theme.of(context).colorScheme.primary,
+              toY: hours ?? 0,
+              color:
+                  calendarBandColor(band) ??
+                  Theme.of(context).colorScheme.primary,
               width: 6,
             ),
           ],

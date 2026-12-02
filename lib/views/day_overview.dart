@@ -27,8 +27,6 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   DayOfSleep? _dayOfSleep;
 
-
-
   // pie chart data itself
   final List<Map<String, dynamic>> pieChartData = [
     {'label': 'On screens', 'value': 10},
@@ -53,12 +51,6 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
       model: CalendarModel(initialDate: _selectedDate),
     )..loadMonth();
     _loadData(_selectedDate);
-  }
-
-  @override
-  void dispose() {
-    _monthPresenter.dispose();
-    super.dispose();
   }
 
   void changeStarRating(int stars) {
@@ -222,6 +214,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   @override
   void dispose() {
+    _monthPresenter.dispose();
     notesController.dispose();
     super.dispose();
   }

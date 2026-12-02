@@ -13,9 +13,7 @@ class NapLogPresenter {
     _napStart = DateTime.now();
   }
 
-  Future<void> endNap({
-    String notes = '',
-  }) async {
+  Future<void> endNap({String notes = ''}) async {
     final user = _auth.currentUser;
 
     if (user == null) {
@@ -28,15 +26,34 @@ class NapLogPresenter {
 
     final end = DateTime.now();
 
+    await _db.collection('users').doc(user.uid).collection('napLogs').add({
+      'start': Timestamp.fromDate(_napStart!),
+      'end': Timestamp.fromDate(end),
+    });
+
+    _napStart = null;
+  }
+
+  Future<void> updateNapLog({
+    required String id,
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    if (!end.isAfter(start)) {
+      throw ArgumentError('Nap end must be after its start.');
+    }
+
+    final user = _auth.currentUser;
+    if (user == null) throw Exception('User not authenticated');
+
     await _db
         .collection('users')
         .doc(user.uid)
         .collection('napLogs')
-        .add({
-          'start': Timestamp.fromDate(_napStart!),
+        .doc(id)
+        .update({
+          'start': Timestamp.fromDate(start),
           'end': Timestamp.fromDate(end),
         });
-
-    _napStart = null;
   }
 }

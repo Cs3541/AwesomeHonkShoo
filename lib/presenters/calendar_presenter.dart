@@ -6,30 +6,39 @@ import 'package:flutter/foundation.dart';
 import '../models/calendar_model.dart';
 import '../models/bar_chart_model.dart';
 import '../models/sleep_log.dart';
+import '../models/nap_log_model.dart';
+import '../models/caffeine_log_model.dart';
 
 // Notifies the calendar view when its date or month changes.
 class CalendarPresenter extends ChangeNotifier {
   CalendarPresenter({CalendarModel? model}) : _model = model ?? CalendarModel();
 
   final CalendarModel _model;
-  StreamSubscription<List<SleepLog>>? _subscription;
+  StreamSubscription<List<SleepLog>>? _sleepSubscription;
+  StreamSubscription<List<NapLog>>? _napSubscription;
+  StreamSubscription<List<CaffeineLog>>? _caffeineSubscription;
   int _loadVersion = 0;
+  final Set<String> _loadedSections = {};
+  bool _searchSubmitted = false;
   bool loading = false;
   String? error;
+  bool napsOnly = false;
 
-  // Expose draft controls without querying journal entries or ratings.
+  // Expose the current search and rating criteria to the controls.
   String get journalQuery => _model.journalQuery;
   int? get selectedRating => _model.selectedRating;
+  bool get canSearch =>
+      journalQuery.trim().isNotEmpty || selectedRating != null;
 
-  // Remember typed search text for the future search integration.
+  // Store the current note query and invalidate previously submitted results.
   void updateJournalQuery(String query) {
     _model.journalQuery = query;
-    // Old results no longer describe the edited search criteria.
+    _searchSubmitted = false;
     _model.clearMatchedDays();
     notifyListeners();
   }
 
-  // Store an exact 0–5 rating, or null for Any, without filtering real data yet.
+  // Store an exact 0–5 rating, or null for Any, and wait for Search to apply it.
   void setSelectedRating(int? rating) {
     if (rating != null && (rating < 0 || rating > 5)) {
       throw ArgumentError.value(
@@ -39,9 +48,30 @@ class CalendarPresenter extends ChangeNotifier {
       );
     }
     _model.selectedRating = rating;
-    // Recompute matching dates after a filter change once data is connected.
+    _searchSubmitted = false;
     _model.clearMatchedDays();
     notifyListeners();
+  }
+
+  // Search current-month journal notes and apply the selected rating as well.
+  void search() {
+    if (!canSearch) {
+      clearMatchingDays();
+      return;
+    }
+    _searchSubmitted = true;
+    _applySearch();
+    notifyListeners();
+  }
+
+  void _applySearch() {
+    if (!_searchSubmitted || !canSearch) {
+      _model.clearMatchedDays();
+      return;
+    }
+    _model.replaceMatchedDays(
+      _model.matchingSleepDays(query: journalQuery, rating: selectedRating),
+    );
   }
 
   // The view asks only whether a date matches; it does not perform searches.
@@ -57,6 +87,7 @@ class CalendarPresenter extends ChangeNotifier {
 
   // Restore ordinary sleep colors when results are dismissed or criteria cleared.
   void clearMatchingDays() {
+    _searchSubmitted = false;
     _model.clearMatchedDays();
     notifyListeners();
   }
@@ -75,45 +106,118 @@ class CalendarPresenter extends ChangeNotifier {
 
   // Provide duration categories while keeping color choices in the view.
   SleepDurationBand bandForDay(DateTime day) => _model.bandForDay(day);
+  bool hasNap(DateTime day) => _model.hasNap(day);
+  List<NapLog> napLogsForDay(DateTime day) =>
+      List.unmodifiable(_model.dailyNapLogs[day.day] ?? const <NapLog>[]);
+  int get napCount => _model.napCount;
+  int get napDurationSeconds => _model.napDurationSeconds;
+  int get caffeineMilligrams => _model.caffeineMilligrams;
+  Map<int, int> get dailyCaffeineMilligrams =>
+      Map.unmodifiable(_model.dailyCaffeineMilligrams);
+  List<CaffeineLog> caffeineLogsForDay(DateTime day) => List.unmodifiable(
+    _model.dailyCaffeineLogs[day.day] ?? const <CaffeineLog>[],
+  );
+
+  void setNapsOnly(bool value) {
+    napsOnly = value;
+    notifyListeners();
+  }
 
   // Replace the old month subscription and discard any late results from it.
   void loadMonth() {
     final version = ++_loadVersion;
-    _subscription?.cancel();
-    _model.dailyHours.clear();
+    _sleepSubscription?.cancel();
+    _napSubscription?.cancel();
+    _caffeineSubscription?.cancel();
+    _model.replaceLogs(const []);
+    _model.clearMatchedDays();
+    _model.napDays.clear();
+    _model.dailyNapLogs.clear();
+    _model.napCount = 0;
+    _model.napDurationSeconds = 0;
+    _model.caffeineMilligrams = 0;
+    _model.dailyCaffeineMilligrams.clear();
+    _model.dailyCaffeineLogs.clear();
+    _loadedSections.clear();
     loading = true;
     error = null;
     notifyListeners();
     try {
-      _subscription = _model
+      _sleepSubscription = _model
           .watchMonth(displayedMonth)
           .listen(
             (logs) {
               if (version != _loadVersion) return;
               _model.replaceLogs(logs);
-              loading = false;
-              notifyListeners();
+              _applySearch();
+              _finishLoad(version, 'sleep');
             },
             onError: (Object failure) {
               if (version != _loadVersion) return;
               _model.dailyHours.clear();
-              loading = false;
-              error = 'Could not load sleep colors. Please try again.';
-              notifyListeners();
+              _failLoad(version, 'sleep');
+            },
+          );
+      _napSubscription = _model
+          .watchNapsMonth(displayedMonth)
+          .listen(
+            (logs) {
+              if (version != _loadVersion) return;
+              _model.replaceNaps(logs);
+              _finishLoad(version, 'naps');
+            },
+            onError: (Object failure) {
+              if (version != _loadVersion) return;
+              _model.napDays.clear();
+              _model.dailyNapLogs.clear();
+              _model.napCount = 0;
+              _model.napDurationSeconds = 0;
+              _failLoad(version, 'naps');
+            },
+          );
+      _caffeineSubscription = _model
+          .watchCaffeineMonth(displayedMonth)
+          .listen(
+            (logs) {
+              if (version != _loadVersion) return;
+              _model.replaceCaffeineLogs(logs);
+              _finishLoad(version, 'caffeine');
+            },
+            onError: (Object failure) {
+              if (version != _loadVersion) return;
+              _model.caffeineMilligrams = 0;
+              _model.dailyCaffeineMilligrams.clear();
+              _model.dailyCaffeineLogs.clear();
+              _failLoad(version, 'caffeine');
             },
           );
     } catch (_) {
       loading = false;
-      error = 'Could not load sleep colors. Please try again.';
+      error = 'Could not load this month. Please try again.';
       notifyListeners();
     }
+  }
+
+  void _finishLoad(int version, String section) {
+    if (version != _loadVersion) return;
+    _loadedSections.add(section);
+    if (_loadedSections.length == 3) loading = false;
+    notifyListeners();
+  }
+
+  void _failLoad(int version, String section) {
+    if (version != _loadVersion) return;
+    error = 'Could not load this month. Please try again.';
+    _finishLoad(version, section);
   }
 
   // Cancel database updates when this presenter leaves the widget tree.
   @override
   void dispose() {
     _loadVersion++;
-    _subscription?.cancel();
+    _sleepSubscription?.cancel();
+    _napSubscription?.cancel();
+    _caffeineSubscription?.cancel();
     super.dispose();
   }
 

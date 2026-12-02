@@ -1,9 +1,16 @@
 import 'package:awesome_honk_shoo_app/models/calendar_model.dart';
+import 'package:awesome_honk_shoo_app/models/caffeine_chart_model.dart';
 import 'package:awesome_honk_shoo_app/models/day_overview_model.dart';
+import 'package:awesome_honk_shoo_app/models/nap_log_model.dart';
 import 'package:awesome_honk_shoo_app/presenters/bar_chart_presenter.dart';
 import 'package:awesome_honk_shoo_app/presenters/calendar_presenter.dart';
 import 'package:awesome_honk_shoo_app/presenters/day_overview_presenter.dart';
+import 'package:awesome_honk_shoo_app/presenters/nap_log_presenter.dart';
 import 'package:awesome_honk_shoo_app/views/calendar_screen.dart';
+import 'package:awesome_honk_shoo_app/views/caffeine_chart.dart';
+import 'package:awesome_honk_shoo_app/views/day_caffeine_summary.dart';
+import 'package:awesome_honk_shoo_app/views/day_nap_summary.dart';
+import 'package:awesome_honk_shoo_app/views/nap_log_dialogs.dart';
 import 'package:awesome_honk_shoo_app/views/sleep_chart.dart';
 import 'package:awesome_honk_shoo_app/views/star_widget.dart';
 import 'package:flutter/cupertino.dart';
@@ -24,6 +31,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
   String? _dataError;
   late final CalendarPresenter _monthPresenter;
+  final NapLogPresenter _napPresenter = NapLogPresenter();
 
   DayOfSleep? _dayOfSleep;
 
@@ -210,6 +218,51 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     saveData();
   }
 
+  Future<void> _manageNaps() async {
+    final logs = _monthPresenter.napLogsForDay(_selectedDate);
+    if (logs.isEmpty) return;
+
+    final log = await showDialog<NapLog>(
+      context: context,
+      builder: (context) => NapLogListDialog(logs: logs),
+    );
+    if (log == null || !mounted) return;
+
+    final edit = await showDialog<NapLogEdit>(
+      context: context,
+      builder: (context) => NapLogEditDialog(log: log),
+    );
+    if (edit == null || !mounted) return;
+
+    try {
+      await _napPresenter.updateNapLog(
+        id: log.id,
+        start: edit.start,
+        end: edit.end,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Nap updated.')));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not update nap: $error')));
+    }
+  }
+
+  String _formatDuration(int totalSeconds) {
+    if (totalSeconds <= 0) return '0 seconds';
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    if (hours > 0) return '${hours}h ${minutes}m';
+    if (minutes > 0) {
+      return seconds == 0 ? '${minutes}m' : '${minutes}m ${seconds}s';
+    }
+    return '${seconds}s';
+  }
+
   final TextEditingController notesController = TextEditingController(text: "");
 
   @override
@@ -268,6 +321,10 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                 builder: (context, _) {
                   final chart = _monthPresenter.monthlyChart;
                   final chartPresenter = BarChartPresenter(chart);
+                  final caffeineChart = CaffeineChartModel(
+                    month: chart.month,
+                    daily: _monthPresenter.dailyCaffeineMilligrams,
+                  );
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                     child: Column(
@@ -289,7 +346,22 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                               ? 'An average will appear once sleep is recorded.'
                               : 'Based on ${chartPresenter.loggedDays} logged days. Days without logs are excluded.',
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 12),
+                        Text(
+                          _monthPresenter.loading
+                              ? 'Naps: loading…'
+                              : _monthPresenter.napCount == 0
+                              ? 'Naps: none logged this month.'
+                              : 'Naps: ${_monthPresenter.napCount} · total duration ${_formatDuration(_monthPresenter.napDurationSeconds)}',
+                        ),
+                        Text(
+                          _monthPresenter.loading
+                              ? 'Caffeine: loading…'
+                              : _monthPresenter.caffeineMilligrams == 0
+                              ? 'Caffeine: none logged this month.'
+                              : 'Caffeine: ${_monthPresenter.caffeineMilligrams} mg this month.',
+                        ),
+                        const SizedBox(height: 8),
                         if (_monthPresenter.loading)
                           const LinearProgressIndicator()
                         else if (_monthPresenter.error != null) ...[
@@ -300,13 +372,23 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                           ),
                         ] else ...[
                           Expanded(
-                            child: SleepChart(
-                              month: chart.month,
-                              daily: chart.daily,
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: SleepChart(
+                                    month: chart.month,
+                                    daily: chart.daily,
+                                  ),
+                                ),
+                                const Text('Sleep hours by wake-up day.'),
+                                const SizedBox(height: 4),
+                                Expanded(
+                                  child: CaffeineChart(model: caffeineChart),
+                                ),
+                                const Text('Caffeine intake (mg) by day.'),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          const Text('Sleep hours by wake-up day.'),
                         ],
                       ],
                     ),
@@ -337,7 +419,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                       ),
                     ),
                     Expanded(
-                      flex: 5,
+                      flex: 4,
                       child: PieChart(
                         PieChartData(
                           pieTouchData: PieTouchData(
@@ -483,6 +565,25 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                             vertical: 8,
                           ),
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    AnimatedBuilder(
+                      animation: _monthPresenter,
+                      builder: (context, _) => DayNapSummary(
+                        logs: _monthPresenter.napLogsForDay(_selectedDate),
+                        loading: _monthPresenter.loading,
+                        onEdit: _manageNaps,
+                      ),
+                    ),
+                    AnimatedBuilder(
+                      animation: _monthPresenter,
+                      builder: (context, _) => DayCaffeineSummary(
+                        logs: _monthPresenter.caffeineLogsForDay(_selectedDate),
+                        bedtime: _dayOfSleep?.hasRecordedBedtime == true
+                            ? _dayOfSleep!.start
+                            : null,
+                        loading: _monthPresenter.loading,
                       ),
                     ),
                     /*

@@ -3,6 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'sleep_log.dart';
+import 'nap_log_model.dart';
+import 'caffeine_log_model.dart';
 
 // Describes duration bands without attaching Flutter colors to the model.
 enum SleepDurationBand { noData, underSix, sixToSeven, sevenToNine, overNine }
@@ -52,8 +54,17 @@ class CalendarModel {
 
   // Store totals by wake-up date; missing dates remain distinct from zero hours.
   final Map<DateTime, double> dailyHours = {};
+  final Set<DateTime> napDays = {};
+  final Map<int, List<NapLog>> dailyNapLogs = {};
+  int napCount = 0;
+  int napDurationSeconds = 0;
+  int caffeineMilligrams = 0;
+  final Map<int, int> dailyCaffeineMilligrams = {};
+  final Map<int, List<CaffeineLog>> dailyCaffeineLogs = {};
+  List<SleepLog> _monthLogs = const [];
 
-  // Query only sleep entries whose wake-up date belongs to the displayed month.
+  // Query sleep sessions by bedtime date so journal entries are included even
+  // before a tiedDate field is written.
   Stream<List<SleepLog>> watchMonth(DateTime month) {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return Stream.value(const <SleepLog>[]);
@@ -61,20 +72,60 @@ class CalendarModel {
         .collection('users')
         .doc(user.uid)
         .collection('newSleepLog')
-        .where('tiedDate', isGreaterThanOrEqualTo: Timestamp.fromDate(month))
+        .where('start', isGreaterThanOrEqualTo: Timestamp.fromDate(month))
         .where(
-          'tiedDate',
+          'start',
           isLessThan: Timestamp.fromDate(DateTime(month.year, month.month + 1)),
         )
-        .orderBy('tiedDate')
+        .orderBy('start')
         .snapshots()
         .map((snapshot) => snapshot.docs.map(SleepLog.fromDocument).toList());
   }
 
+  // Load naps by the day they ended, matching the nap calendar marker date.
+  Stream<List<NapLog>> watchNapsMonth(DateTime month) {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return Stream.value(const <NapLog>[]);
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('napLogs')
+        .where('end', isGreaterThanOrEqualTo: Timestamp.fromDate(month))
+        .where(
+          'end',
+          isLessThan: Timestamp.fromDate(DateTime(month.year, month.month + 1)),
+        )
+        .orderBy('end')
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map(NapLog.fromDocument).toList());
+  }
+
+  // Load caffeine totals by the recorded intake date.
+  Stream<List<CaffeineLog>> watchCaffeineMonth(DateTime month) {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return Stream.value(const <CaffeineLog>[]);
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .collection('caffeineLogs')
+        .where('intakeTime', isGreaterThanOrEqualTo: Timestamp.fromDate(month))
+        .where(
+          'intakeTime',
+          isLessThan: Timestamp.fromDate(DateTime(month.year, month.month + 1)),
+        )
+        .orderBy('intakeTime')
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs.map(CaffeineLog.fromDocument).toList(),
+        );
+  }
+
   // Sum multiple sleep sessions attributed to the same wake-up date.
   void replaceLogs(List<SleepLog> logs) {
+    _monthLogs = List.unmodifiable(logs);
     dailyHours.clear();
     for (final log in logs) {
+      if (!log.hasEndTime) continue;
       if (!log.hours.isFinite || log.hours < 0) continue;
       dailyHours.update(
         log.day,
@@ -83,6 +134,62 @@ class CalendarModel {
       );
     }
   }
+
+  // Return calendar dates matching the active note text and/or star rating.
+  Iterable<DateTime> matchingSleepDays({
+    required String query,
+    required int? rating,
+  }) {
+    final normalizedQuery = query.trim().toLowerCase();
+    if (normalizedQuery.isEmpty && rating == null) return const [];
+
+    return _monthLogs
+        .where((log) {
+          final matchesNotes =
+              normalizedQuery.isEmpty ||
+              log.notes.toLowerCase().contains(normalizedQuery);
+          final matchesRating = rating == null || log.stars == rating;
+          return matchesNotes && matchesRating;
+        })
+        .map((log) => log.calendarDay);
+  }
+
+  void replaceNaps(List<NapLog> logs) {
+    napDays.clear();
+    dailyNapLogs.clear();
+    napCount = logs.length;
+    napDurationSeconds = 0;
+    for (final log in logs) {
+      napDays.add(log.day);
+      dailyNapLogs.putIfAbsent(log.day.day, () => []).add(log);
+      final seconds = log.end.difference(log.start).inSeconds;
+      if (seconds > 0) napDurationSeconds += seconds;
+    }
+    for (final dayLogs in dailyNapLogs.values) {
+      dayLogs.sort((a, b) => a.start.compareTo(b.start));
+    }
+  }
+
+  void replaceCaffeineLogs(List<CaffeineLog> logs) {
+    dailyCaffeineMilligrams.clear();
+    dailyCaffeineLogs.clear();
+    caffeineMilligrams = 0;
+    for (final log in logs) {
+      dailyCaffeineMilligrams.update(
+        log.intakeTime.day,
+        (total) => total + log.quantityMg,
+        ifAbsent: () => log.quantityMg,
+      );
+      dailyCaffeineLogs.putIfAbsent(log.intakeTime.day, () => []).add(log);
+      caffeineMilligrams += log.quantityMg;
+    }
+    for (final dayLogs in dailyCaffeineLogs.values) {
+      dayLogs.sort((a, b) => a.intakeTime.compareTo(b.intakeTime));
+    }
+  }
+
+  bool hasNap(DateTime day) =>
+      napDays.contains(DateTime(day.year, day.month, day.day));
 
   // Classify recorded hours using the same boundaries displayed in the legend.
   SleepDurationBand bandForDay(DateTime day) {

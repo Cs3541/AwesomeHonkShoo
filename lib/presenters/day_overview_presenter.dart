@@ -61,7 +61,6 @@ class DayOverviewPresenter {
       if (note != null && note.trim().isNotEmpty) sleepNotes.add(note.trim());
     }
 
-    
     // If we found a record in newSleepLog, use it as the primary data source
     if (legacy != null) {
       final legacyStart = _dateValue(legacy['start']);
@@ -79,13 +78,13 @@ class DayOverviewPresenter {
         sleepDurationMinutes: (legacyStart != null && legacyEnd != null)
             ? legacyEnd.difference(legacyStart).inMinutes
             : 0,
+        hasRecordedBedtime: legacyStart != null,
         notes: (legacy['notes'] as String?)?.trim().isNotEmpty == true
-          ? legacy['notes'] as String
-          : sleepNotes.join('\n'),
+            ? legacy['notes'] as String
+            : sleepNotes.join('\n'),
       );
     }
 
-    
     final start = earliestStart ?? day;
     final end = latestEnd ?? start.add(Duration(minutes: sleepMinutes));
 
@@ -97,6 +96,7 @@ class DayOverviewPresenter {
       screenTime: 0, // Default since fallback has no screenTime
       stars: 3, // Default rating
       sleepDurationMinutes: sleepMinutes,
+      hasRecordedBedtime: earliestStart != null,
       notes: sleepNotes.join('\n'),
     );
   }

@@ -55,6 +55,10 @@ class CalendarMonthGrid extends StatelessWidget {
             final number = index - leadingDays + 1;
             if (number < 1 || number > days) return const SizedBox.shrink();
             final day = DateTime(month.year, month.month, number);
+            final hasNap = presenter.hasNap(day);
+            if (presenter.napsOnly && !hasNap) {
+              return const SizedBox.shrink();
+            }
             final selected = DateUtils.isSameDay(day, presenter.selectedDate);
             final band = presenter.bandForDay(day);
             // Future results override only the fill; selection and today stay visible.
@@ -65,7 +69,7 @@ class CalendarMonthGrid extends StatelessWidget {
             return Semantics(
               selected: selected,
               label:
-                  '${labels.formatFullDate(day)}, ${calendarBandLabel(band)}${matched ? ', search or filter match' : ''}${today ? ', today' : ''}',
+                  '${labels.formatFullDate(day)}, ${calendarBandLabel(band)}${hasNap ? ', nap logged' : ''}${matched ? ', search or filter match' : ''}${today ? ', today' : ''}',
               excludeSemantics: true,
               child: TextButton(
                 onPressed: () {
@@ -81,39 +85,62 @@ class CalendarMonthGrid extends StatelessWidget {
                       : Colors.black,
                 ),
                 // Keep the selection ring outside the sleep color so both remain visible.
-                child: Container(
-                  width: 40,
-                  height: 40,
+                child: Stack(
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: selected
-                        ? Border.all(
-                            color: theme.colorScheme.onSurface,
-                            width: 2,
-                          )
-                        : null,
-                  ),
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: matched
-                          ? calendarMatchColor
-                          : calendarBandColor(band),
-                    ),
-                    child: Text(
-                      labels.formatDecimal(number),
-                      // Make today heavier and larger while retaining its underline.
-                      style: TextStyle(
-                        fontSize: today ? 18 : 14,
-                        fontWeight: today ? FontWeight.w900 : FontWeight.normal,
-                        decoration: today ? TextDecoration.underline : null,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: selected
+                            ? Border.all(
+                                color: theme.colorScheme.onSurface,
+                                width: 2,
+                              )
+                            : null,
+                      ),
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: matched
+                              ? calendarMatchColor
+                              : calendarBandColor(band),
+                        ),
+                        child: Text(
+                          labels.formatDecimal(number),
+                          // Make today heavier and larger while retaining its underline.
+                          style: TextStyle(
+                            fontSize: today ? 18 : 14,
+                            fontWeight: today
+                                ? FontWeight.w900
+                                : FontWeight.normal,
+                            decoration: today ? TextDecoration.underline : null,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    if (hasNap)
+                      Positioned(
+                        bottom: 1,
+                        right: 4,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.tertiary,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: theme.colorScheme.surface,
+                              width: 1,
+                            ),
+                          ),
+                          child: const SizedBox(width: 8, height: 8),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             );

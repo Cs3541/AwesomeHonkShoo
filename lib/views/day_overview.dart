@@ -131,9 +131,10 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
   */
 
   // run whenever properties in the DayOfSleep change, or the day itself changes.
-  void reloadDayOfSleepData() {
+  void reloadDayOfSleepData() async {
     sleepTime = _dayOfSleep?.getMinutesOfSleep() ?? 0;
     screenTime = _dayOfSleep?.getMinutesOfScreenTime() ?? 0;
+    screenTime = screenTime + await todayScreenTime();
     otherTime = _dayOfSleep?.getMinutesOfWakeTime() ?? DayOfSleep.minutesInADay;
     notesController.text = _dayOfSleep?.notes ?? "";
     readyPieChartData();

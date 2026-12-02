@@ -1,10 +1,28 @@
 import "dart:math";
+import 'package:screen_time/screen_time.dart';
 
 // A class that saves everything that would be loaded on a day_overview.
+
+  final st = ScreenTime(); // this is the screen time object, that will get data from device.
+  Future<int> todayScreenTime() async {
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day);
+
+    final data = await st.appUsageData(
+    startTime: start,
+    endTime: now,
+    usageInterval: UsageInterval.daily,
+    );
+    final total = data.fold(
+        Duration.zero,
+        (sum, a) => sum + (a.usageTime ?? Duration.zero),
+    );
+    return total.inMinutes;
+  }
+
 class DayOfSleep {
   // used to calculate screen time (sorry)
   static const int minutesInADay = 1440;
-
   // Hopefully unique.
   final String id;
   // Time you went to bed.

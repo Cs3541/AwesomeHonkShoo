@@ -14,6 +14,7 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await initializeLocalNotifications();
+  //await initializeScreenTime();
   runApp(const AwesomeHonkShooApp());
 }
 

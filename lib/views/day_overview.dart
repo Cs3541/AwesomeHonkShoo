@@ -27,6 +27,8 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   DayOfSleep? _dayOfSleep;
 
+
+
   // pie chart data itself
   final List<Map<String, dynamic>> pieChartData = [
     {'label': 'On screens', 'value': 10},
@@ -61,6 +63,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
 
   void changeStarRating(int stars) {
     _dayOfSleep?.stars = stars;
+    saveData();
   }
 
   // Open the calendar as a temporary page and use its selection as this day's date.
@@ -90,6 +93,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     _monthPresenter.selectDay(day);
     try {
       _dayOfSleep = await DayOverviewPresenter.fetchSleepDay(day);
+      notesController.text = _dayOfSleep?.notes ?? '';
       _dataError = null;
     } catch (_) {
       _dayOfSleep = null;
@@ -103,11 +107,43 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     }
   }
 
+  // Save edited journal notes.
+  /*Future<void> _saveNotes() async {
+    try {
+      await DayOverviewPresenter.saveNotes(
+        _selectedDate,
+        _notesController.text,
+      );
+
+      if (!mounted) return;
+
+      if (_dayOfSleep != null) {
+        _dayOfSleep!.notes = _notesController.text.trim();
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Journal notes saved'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not save notes: $e'),
+        ),
+      );
+    }
+  }
+  */
+
   // run whenever properties in the DayOfSleep change, or the day itself changes.
   void reloadDayOfSleepData() {
     sleepTime = _dayOfSleep?.getMinutesOfSleep() ?? 0;
     screenTime = _dayOfSleep?.getMinutesOfScreenTime() ?? 0;
     otherTime = _dayOfSleep?.getMinutesOfWakeTime() ?? DayOfSleep.minutesInADay;
+    notesController.text = _dayOfSleep?.notes ?? "";
     readyPieChartData();
   }
 
@@ -116,6 +152,18 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
     pieChartData.elementAt(0)["value"] = screenTime;
     pieChartData.elementAt(1)["value"] = sleepTime;
     pieChartData.elementAt(2)["value"] = otherTime;
+  }
+
+  // sends data to the database
+  void saveData() {
+    if (_dayOfSleep == null) return;
+    DayOverviewPresenter.saveData(
+      start: _dayOfSleep!.start,
+      end: _dayOfSleep!.end,
+      screenTime: screenTime,
+      stars: _dayOfSleep!.stars,
+      notes: _dayOfSleep!.notes,
+    ); //_noteController.text,);
   }
 
   // if isBedtime is true, it'll set the bedtime instead of waketime.
@@ -162,6 +210,20 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
       }
       reloadDayOfSleepData();
     });
+    saveData();
+  }
+
+  void saveNotes(String value) {
+    _dayOfSleep?.notes = value;
+    saveData();
+  }
+
+  final TextEditingController notesController = TextEditingController(text: "");
+
+  @override
+  void dispose() {
+    notesController.dispose();
+    super.dispose();
   }
 
   @override
@@ -395,6 +457,7 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                           setState(() {
                             _dayOfSleep?.screenTime = newDuration.inMinutes;
                             reloadDayOfSleepData();
+                            saveData();
                           });
                         },
                       ),
@@ -411,6 +474,11 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                     SizedBox(
                       height: 72,
                       child: TextField(
+                        controller: notesController,
+                        onChanged: (value) {
+                          saveNotes(value);
+                        },
+                        //controller: _notesController,
                         maxLines: 2,
                         keyboardType: TextInputType.multiline,
                         decoration: const InputDecoration(
@@ -424,6 +492,18 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
                         ),
                       ),
                     ),
+                    /*
+                    const SizedBox(height: 4),
+
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: saveNotes(value),//_saveNotes,
+                        icon: const Icon(Icons.save),
+                        label: const Text('Save Notes'),
+                      ),
+                    ),
+                    */
                   ],
                 ),
               ),

@@ -17,17 +17,25 @@ class SleepLogPresenter {
     }
 
     _sleepStart = DateTime.now();
+    var id = _sleepStart!.toIso8601String().substring(0, 10);
 
     // Creates the sleep session immediately so notes can be attached while the user is still sleeping.
-    _activeSleepRef = await _db
+    await _db
         .collection('users')
         .doc(user.uid)
-        .collection('sleepLogs')
-        .add({
+        .collection('newSleepLog')
+        .doc(id)
+        .set({
+          'id': id,
           'start': Timestamp.fromDate(_sleepStart!),
           'notes': '',
           'active': true,
         });
+    _activeSleepRef = _db
+        .collection('users')
+        .doc(user.uid)
+        .collection('newSleepLog')
+        .doc(id);
   }
 
   Future<void> saveJournalNote(String note) async {
@@ -35,23 +43,20 @@ class SleepLogPresenter {
       throw Exception('No active sleep session');
     }
 
-    await _activeSleepRef!.update({
-      'notes': note,
-    });
+    await _activeSleepRef!.update({'notes': note});
   }
 
   Future<void> endSleep() async {
-
-    if (_activeSleepRef == null||_sleepStart == null) {
+    if (_activeSleepRef == null || _sleepStart == null) {
       throw Exception('No active sleep session');
     }
 
     final end = DateTime.now();
 
     await _activeSleepRef!.update({
-          'active': false,
-          'end': Timestamp.fromDate(end),
-        });
+      'active': false,
+      'end': Timestamp.fromDate(end),
+    });
 
     _sleepStart = null;
     _activeSleepRef = null;

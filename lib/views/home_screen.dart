@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:awesome_honk_shoo_app/views/caffeine_log_screen.dart';
 import '../presenters/sleep_log_presenter.dart';
 import '../presenters/nap_log_presenter.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 class HomeScreen extends StatefulWidget {
   final bool isSleeping;
@@ -26,6 +27,9 @@ class _HomeScreenState extends State<HomeScreen> {
   final NapLogPresenter _napPresenter =
     NapLogPresenter();
 
+  final AudioPlayer _audioPlayer = AudioPlayer();
+    String? _currentSound;
+
   Future<void> _toggleSleepStatus() async {
     if (!widget.isSleeping) {
       try {
@@ -47,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // User is ending the sleep session
       try {
         await _sleepPresenter.endSleep();
+        await _audioPlayer.stop();
 
         if (!mounted) return;
 
@@ -136,8 +141,6 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
 
-    controller.dispose();
-
     if (note == null || note.isEmpty) return;
 
     try {
@@ -159,6 +162,70 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _playSound(String file) async {
+    await _audioPlayer.stop();
+
+    await _audioPlayer.setReleaseMode(ReleaseMode.loop,
+      );
+
+    await _audioPlayer.play(
+      AssetSource('audio/$file'),
+    );
+
+    setState(() {
+      _currentSound = file;
+    });
+  }
+
+  Future<void> _pauseSound() async {
+    await _audioPlayer.pause();
+  }
+
+  void _showSleepMusic() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('Sleep Music'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.water_drop),
+                title: const Text('Rain'),
+                onTap: () => _playSound('rain.mp3'),
+              ),
+
+              ListTile(
+                leading: const Icon(Icons.waves),
+                title: const Text('Ocean'),
+                onTap: () => _playSound('ocean.mp3'),
+              ),
+
+              ListTile(
+                leading: const Icon(Icons.graphic_eq),
+                title: const Text('White Noise'),
+                onTap: () => _playSound('white_noise.mp3'),
+              ),
+
+              ListTile(
+                leading: const Icon(Icons.pause),
+                title: const Text('Pause'),
+                onTap: _pauseSound,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _audioPlayer.dispose();
+    super.dispose();
   }
 
 
@@ -210,35 +277,64 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: widget.isSleeping ? Colors.white : Colors.black,
+                color: widget.isSleeping || widget.isNapping ? Colors.white : Colors.black,
               ),
             ),
             const SizedBox(height: 20),
 
             Text(
-              widget.isSleeping ? 'Sleeping' : 'Awake',
+              widget.isSleeping || widget.isNapping ? 'Sleeping' : 'Awake',
               style: TextStyle(
                 fontSize: 32,
                 fontWeight: FontWeight.bold,
-                color: widget.isSleeping ? const Color.fromARGB(255, 33, 40, 243) : Colors.orange,
+                color: widget.isSleeping || widget.isNapping ? const Color.fromARGB(255, 33, 40, 243) : Colors.orange,
               ),
             ),
             const SizedBox(height: 30),
 
 
-            if (!widget.isSleeping)...[
+            if (widget.isSleeping)...[
               ElevatedButton(
                 onPressed: _toggleSleepStatus,
-                child: Text('Go to Sleep',),
+                child: Text('Wake up',),
+              ),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                onPressed: _addJournalNote,
+                icon: const Icon(Icons.edit_note),
+                label: const Text('Add Journal Note'),
+              ),
+
+              const SizedBox(height: 20),
+
+              ElevatedButton.icon(
+                onPressed: _showSleepMusic,
+                icon: const Icon(Icons.music_note),
+                label: const Text('Sleep Music'),
+              ),
+
+            ] else if (widget.isNapping)...[
+
+              ElevatedButton(
+                onPressed: _toggleNapStatus,
+                child: const Text('End Nap'),
+              ),
+
+            ] else ...[
+              // User is awake and not napping
+
+              ElevatedButton(
+                onPressed: _toggleSleepStatus,
+                child: const Text('Go to Sleep'),
               ),
 
               const SizedBox(height: 20),
 
               ElevatedButton(
                 onPressed: _toggleNapStatus,
-                  child: Text(
-                    widget.isNapping ? 'End Nap' : 'Start Nap',
-                ),
+                child: const Text('Start Nap'),
               ),
 
               const SizedBox(height: 20),
@@ -253,25 +349,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 },
                 icon: const Icon(Icons.local_cafe),
-                label: const Text('Create Log / Caffeine'),
-              ),
-          
-            ] else ...[
-
-              ElevatedButton(
-                onPressed: _toggleSleepStatus,
-                child: const Text('Wake Up'),
+                label: const Text('Create Caffeine Log'),
               ),
 
               const SizedBox(height: 20),
 
-              ElevatedButton.icon(
+              /*ElevatedButton.icon(
                 onPressed: _addJournalNote,
                 icon: const Icon(Icons.edit_note),
                 label: const Text('Add Journal Note'),
               ),
-
-              
+              */
             ],
           ],
         ),

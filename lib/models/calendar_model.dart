@@ -60,13 +60,13 @@ class CalendarModel {
     return FirebaseFirestore.instance
         .collection('users')
         .doc(user.uid)
-        .collection('sleepLogs')
-        .where('end', isGreaterThanOrEqualTo: Timestamp.fromDate(month))
+        .collection('newSleepLog')
+        .where('tiedDate', isGreaterThanOrEqualTo: Timestamp.fromDate(month))
         .where(
-          'end',
+          'tiedDate',
           isLessThan: Timestamp.fromDate(DateTime(month.year, month.month + 1)),
         )
-        .orderBy('end')
+        .orderBy('tiedDate')
         .snapshots()
         .map((snapshot) => snapshot.docs.map(SleepLog.fromDocument).toList());
   }

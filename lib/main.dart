@@ -10,6 +10,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
 import 'notifications/local_notifications.dart';
+import './notifications/local_notifications.dart';
+import './notifications/notification_pool.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

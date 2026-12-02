@@ -19,7 +19,9 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 class DayOverviewScreen extends StatefulWidget {
-  DayOverviewScreen({super.key});
+  const DayOverviewScreen({super.key, this.isActive = true});
+
+  final bool isActive;
 
   @override
   State<StatefulWidget> createState() => _DayOverviewScreenState();
@@ -59,6 +61,15 @@ class _DayOverviewScreenState extends State<DayOverviewScreen> {
       model: CalendarModel(initialDate: _selectedDate),
     )..loadMonth();
     _loadData(_selectedDate);
+  }
+
+  @override
+  void didUpdateWidget(covariant DayOverviewScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isActive && widget.isActive) {
+      _monthPresenter.loadMonth();
+      _loadData(_selectedDate);
+    }
   }
 
   void changeStarRating(int stars) {

@@ -45,7 +45,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         isNapping: _isNapping,
         onNapStatusChanged: _onNapStatusChanged,
       ),
-      DayOverviewScreen(),
+      DayOverviewScreen(isActive: _selectedIndex == 1),
     ];
 
     return Scaffold(

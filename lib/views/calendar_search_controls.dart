@@ -1,16 +1,37 @@
-// Renders draft search controls; state and future integration stay in the presenter.
+// Renders journal search and rating controls owned by the calendar presenter.
 import 'package:flutter/material.dart';
 
 import '../presenters/calendar_presenter.dart';
 
 // This view uses the screen-owned presenter and never disposes it.
-class CalendarSearchControls extends StatelessWidget {
+class CalendarSearchControls extends StatefulWidget {
   // Receive the same presenter as the screen so all controls share state.
   const CalendarSearchControls({super.key, required this.presenter});
 
   final CalendarPresenter presenter;
 
-  // Present the future search area while clearly marking its unconnected state.
+  @override
+  State<CalendarSearchControls> createState() => _CalendarSearchControlsState();
+}
+
+class _CalendarSearchControlsState extends State<CalendarSearchControls> {
+  late final TextEditingController _journalController;
+
+  @override
+  void initState() {
+    super.initState();
+    _journalController = TextEditingController(
+      text: widget.presenter.journalQuery,
+    );
+  }
+
+  @override
+  void dispose() {
+    _journalController.dispose();
+    super.dispose();
+  }
+
+  // Present active criteria and leave query execution in the presenter.
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -20,10 +41,10 @@ class CalendarSearchControls extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Accept draft search text without reading or searching saved notes.
-            TextFormField(
-              initialValue: presenter.journalQuery,
-              onChanged: presenter.updateJournalQuery,
+            // Search is applied when the user presses the Search button.
+            TextField(
+              controller: _journalController,
+              onChanged: widget.presenter.updateJournalQuery,
               decoration: const InputDecoration(
                 isDense: true,
                 labelText: 'Search journal entries',
@@ -33,7 +54,7 @@ class CalendarSearchControls extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            // Allow the draft filter to be selected without filtering real data.
+            // Choose a rating and apply it with the journal query on Search.
             Wrap(
               spacing: 12,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -52,7 +73,7 @@ class CalendarSearchControls extends StatelessWidget {
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<int>(
-                        value: presenter.selectedRating ?? -1,
+                        value: widget.presenter.selectedRating ?? -1,
                         isExpanded: true,
                         items: [
                           for (int rating = 0; rating <= 5; rating++)
@@ -64,23 +85,34 @@ class CalendarSearchControls extends StatelessWidget {
                             ),
                           const DropdownMenuItem(value: -1, child: Text('Any')),
                         ],
-                        onChanged: (value) => presenter.setSelectedRating(
-                          value == -1 ? null : value,
-                        ),
+                        onChanged: (value) => widget.presenter
+                            .setSelectedRating(value == -1 ? null : value),
                       ),
                     ),
                   ),
                 ),
-                // Keep Search visibly unavailable until its data source is ready.
+                // Search both entered text and selected rating for this month.
                 FilledButton.icon(
-                  onPressed: null,
+                  onPressed:
+                      !widget.presenter.loading && widget.presenter.canSearch
+                      ? widget.presenter.search
+                      : null,
                   icon: const Icon(Icons.search),
                   label: const Text('Search'),
                 ),
               ],
             ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              visualDensity: VisualDensity.compact,
+              title: const Text('Naps only'),
+              value: widget.presenter.napsOnly,
+              onChanged: (value) =>
+                  widget.presenter.setNapsOnly(value ?? false),
+            ),
             const SizedBox(height: 8),
-            const Text('Search and rating filters are not connected yet.'),
+            const Text('Search matches journal text and the selected rating.'),
           ],
         ),
       ),

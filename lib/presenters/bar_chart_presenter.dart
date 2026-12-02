@@ -24,12 +24,12 @@ class BarChartPresenter {
   // Expose the denominator so the popup explains what its average represents.
   int get loggedDays => _model.daily.length;
 
-  // Leave one hour of space above the tallest bar, with a ten-hour baseline.
+  // Leave room above the tallest bar so the next even-hour tick is fully visible.
   double get maximumHours {
     double maximum = 10;
     for (final hours in _model.daily.values) {
       if (hours > maximum) maximum = hours;
     }
-    return maximum + 1;
+    return maximum + 3;
   }
 }

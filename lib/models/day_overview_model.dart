@@ -24,6 +24,7 @@ class DayOfSleep {
   DateTime tiedDate;
   // (Optional) Notes on the day of sleep.
   String notes;
+  bool hasRecordedBedtime;
 
   DayOfSleep({
     required this.id,
@@ -34,6 +35,7 @@ class DayOfSleep {
     this.screenTime = 0,
     this.sleepDurationMinutes,
     this.notes = '',
+    this.hasRecordedBedtime = false,
   });
 
   // my glorious setters!

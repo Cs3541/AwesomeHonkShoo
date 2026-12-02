@@ -1,11 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class NapLog {
-  const NapLog({
-    required this.id,
-    required this.start,
-    required this.end,
-  });
+  const NapLog({required this.id, required this.start, required this.end});
 
   final String id;
   final DateTime start;
@@ -13,11 +9,10 @@ class NapLog {
 
   // Attribute an overnight sleep to the day the user woke up.
   DateTime get day => DateTime(end.year, end.month, end.day);
-  double get hours => end.difference(start).inMinutes / 60;
+  Duration get duration => end.difference(start);
+  double get hours => duration.inMinutes / 60;
 
-  factory NapLog.fromDocument(
-    QueryDocumentSnapshot<Map<String, dynamic>> doc,
-  ) {
+  factory NapLog.fromDocument(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data();
     return NapLog(
       id: doc.id,

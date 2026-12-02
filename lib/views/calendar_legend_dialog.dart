@@ -52,6 +52,18 @@ class CalendarLegendDialog extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(
+                  Icons.circle,
+                  color: Theme.of(context).colorScheme.tertiary,
+                  size: 10,
+                ),
+                const SizedBox(width: 14),
+                const Expanded(child: Text('Nap logged on this date')),
+              ],
+            ),
+            const SizedBox(height: 12),
             const Text('Outer ring: selected day'),
             const SizedBox(height: 8),
             const Text('Extra-bold, underlined number: today'),
